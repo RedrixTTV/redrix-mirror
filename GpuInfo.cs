@@ -98,8 +98,9 @@ public static class GpuInfo
         {
             try
             {
-                string p = Environment.ProcessPath ?? "";
-                return p.Length > 0 ? p : System.Reflection.Assembly.GetEntryAssembly()?.Location ?? "";
+                // ProcessPath is right for a single-file app. The old fallback, Assembly.Location,
+                // is always empty there, and ProcessPath is never null on .NET 9 on Windows.
+                return Environment.ProcessPath ?? "";
             }
             catch { return ""; }
         }

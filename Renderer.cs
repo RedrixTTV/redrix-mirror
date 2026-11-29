@@ -282,7 +282,7 @@ public sealed class Renderer : IDisposable
         _ctx.OMSetBlendState(null);
         _ctx.RSSetViewport(vp);
         _ctx.PSSetShader(blit ? _psBlit : fast ? _psFast : _ps);
-        _ctx.PSSetShaderResource(0, cap.Srv);
+        _ctx.PSSetShaderResource(0, cap.Srv!);   // the render loop only calls Render with a frame in hand
         _ctx.Draw(3, 0);
 
         // cursor pass (alpha) - map the source cursor position into the output viewport.
