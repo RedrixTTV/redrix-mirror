@@ -3,7 +3,7 @@
 
 #define AppName "Redrix Mirror"
 #ifndef AppVersion
-  #define AppVersion "1.22.0"
+  #define AppVersion "1.23.0"
 #endif
 #define AppExe "RedrixMirror.exe"
 #define AppPublisher "Redrix"

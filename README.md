@@ -87,7 +87,8 @@ the game as little as possible.
 
 **Everyday**
 - **System tray app** with a coloured icon: red when stopped, orange while starting, green while
-  mirroring. Optional start at sign-in and automatic mirroring on launch.
+  mirroring. Its menu has quick settings for the source monitor, window, target monitor, 60/30 fps
+  and HDR tone mapping. Optional start at sign-in and automatic mirroring on launch.
 - **Looks at home on Windows 11**: follows your light or dark mode and accent colour.
 - **Installs to Program Files** and **updates in place**: each new installer finds the existing
   install, closes the app, updates it and reopens it.

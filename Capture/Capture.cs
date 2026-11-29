@@ -249,8 +249,14 @@ public sealed class DuplicationCapture : ICaptureSource
                 {
                     int s = y * pitch + x * 4;
                     int d = (y * w + x) * 4;
-                    bgra[d] = buf[s]; bgra[d + 1] = buf[s + 1]; bgra[d + 2] = buf[s + 2];
-                    bgra[d + 3] = (type == 2) ? buf[s + 3] : (byte)255; // MASKED_COLOR -> opaque
+                    byte b = buf[s], g = buf[s + 1], r = buf[s + 2], a = buf[s + 3];
+                    bgra[d] = b; bgra[d + 1] = g; bgra[d + 2] = r;
+                    if (type == 2) bgra[d + 3] = a;               // COLOR: real per-pixel alpha
+                    else if (a == 0) bgra[d + 3] = 255;           // MASKED_COLOR, mask 0: replace -> opaque
+                    else bgra[d + 3] = (byte)((b | g | r) == 0 ? 0 : 255); // mask FF: XOR - black leaves
+                    // the screen untouched (transparent); any other colour inverts it, drawn as-is.
+                    // Windows 11 delivers sized/coloured pointers this way on a canvas far bigger
+                    // than the arrow - forcing it opaque drew a small cursor in a large black box.
                 }
         }
         else // MONOCHROME (AND mask + XOR mask, 1bpp)

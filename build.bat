@@ -4,7 +4,7 @@ rem Builds RedrixMirror.exe and the installer.
 rem Needs: .NET 9 SDK  (winget install Microsoft.DotNet.SDK.9)
 rem        Inno Setup 6 (winget install JRSoftware.InnoSetup)  - only for the installer
 cd /d "%~dp0"
-set VERSION=1.22.0
+set VERSION=1.23.0
 
 echo === Building RedrixMirror.exe ===
 if exist publish rmdir /s /q publish

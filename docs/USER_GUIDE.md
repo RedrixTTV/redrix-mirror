@@ -100,8 +100,21 @@ when the app launches**. After that it's running whenever the PC is.
 | Green | Mirroring - frames are reaching the capture card |
 
 - **Double-click** opens Settings.
-- **Right-click** for **Start / Stop mirroring**, **Settings…**, **Open log** and **Exit**. The
-  menu follows your Windows light or dark mode.
+- **Right-click** for **Start / Stop mirroring**, **Settings…**, **Open log** and **Exit**, plus
+  quick settings so you rarely need the window:
+
+  | Menu item | What it does |
+  |---|---|
+  | **Source monitor ▸** | Mirror this whole monitor. Picking one also switches the source mode to *monitor*. |
+  | **Window ▸** | Mirror this window. Picking one also switches the source mode to *window*. |
+  | **Target monitor ▸** | Draw the mirror on this display (your capture card). |
+  | **60 fps / 30 fps** | The present mode (*vsync60* / *vsync30*). Applies live. |
+  | **HDR tone mapping** | Tone mapping on or off. Applies live. |
+
+  The current choice in each list is ticked. Changing the source, window or target while
+  mirroring restarts the render for you, exactly like **Restart render**. If the settings window
+  is open it reopens on the same page, so it shows the change. The menu is drawn in Creative
+  Stage Arc's dark style.
 
 The app also appears in the Start menu as **Redrix Mirror** and **Redrix Mirror Settings** (the
 second opens straight into the settings window).
@@ -112,6 +125,9 @@ second opens straight into the settings window).
 
 The pages are listed down the **sidebar** on the left. The window follows your Windows light or
 dark mode and accent colour.
+
+Each card is a list of settings: the name and a one-line hint on the left, the control on the
+right. The hints in the window are kept short; the tables below have the full explanations.
 
 At the **top right of every page**:
 

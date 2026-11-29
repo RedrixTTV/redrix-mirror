@@ -6,23 +6,19 @@ using System.Windows.Forms;
 namespace RedrixMirror;
 
 /// <summary>
-/// The tray's right-click menu, drawn the way Creative Stage Arc draws its own: a near-black
-/// menu with white text, rounded hover pills, thin separators, an accent tick for checked items
-/// and Windows 11 rounded corners. Only the look comes from Stage ARC - the items and what they
-/// do are Redrix Mirror's (see TrayContext).
-///
-/// In dark mode the colours are exactly Stage ARC's; in light mode they are the Windows 11
-/// light equivalents, so the menu matches the system theme as the settings window does. The tick
-/// uses the Windows accent colour rather than Stage ARC's orange. Colours are read each time the
-/// menu opens, so a theme change shows up the next time it is opened.
+/// The tray's right-click menu, drawn exactly the way Creative Stage Arc draws its own: always
+/// the near-black menu with white text, rounded hover pills, thin separators, a tick for checked
+/// items and Windows 11 rounded corners - Stage ARC's DarkMenu, colour for colour. The one
+/// difference is the tick, which uses the Windows accent colour instead of Stage ARC's orange.
+/// Submenus get the same treatment, so the quick settings look like the rest of the menu.
 /// </summary>
 internal static class TrayMenu
 {
-    private static Color Back => Theme.IsDark ? Color.FromArgb(32, 32, 32) : Color.FromArgb(249, 249, 249);
-    private static Color Hover => Theme.IsDark ? Color.FromArgb(56, 56, 56) : Color.FromArgb(234, 234, 234);
-    private static Color Border => Theme.IsDark ? Color.FromArgb(58, 58, 58) : Color.FromArgb(224, 224, 224);
-    private static Color Text => Theme.IsDark ? Color.White : Color.FromArgb(27, 27, 27);
-    private static Color TextDisabled => Theme.IsDark ? Color.FromArgb(120, 120, 120) : Color.FromArgb(160, 160, 160);
+    private static readonly Color Back = Color.FromArgb(32, 32, 32);
+    private static readonly Color Hover = Color.FromArgb(56, 56, 56);
+    private static readonly Color Border = Color.FromArgb(58, 58, 58);
+    private static readonly Color Text = Color.White;
+    private static readonly Color TextDisabled = Color.FromArgb(120, 120, 120);
 
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     private const int DWMWCP_ROUND = 2;
@@ -32,40 +28,51 @@ internal static class TrayMenu
 
     public static ContextMenuStrip Create()
     {
-        var menu = new ContextMenuStrip
-        {
-            Renderer = new Renderer(),
-            BackColor = Back,
-            ForeColor = Text,
-            ShowImageMargin = false,
-            ShowCheckMargin = true,
-            Font = new Font("Segoe UI", 9.5f),
-            Padding = new Padding(2, 4, 2, 4),
-        };
+        var menu = new ContextMenuStrip();
+        Dress(menu);
+        // The accent can change while the app runs; the tick picks it up on the next open.
+        menu.Opening += (_, _) => Theme.Refresh();
+        return menu;
+    }
+
+    /// <summary>A submenu, dressed like the menu itself.</summary>
+    public static ToolStripMenuItem Submenu(string text)
+    {
+        var item = new ToolStripMenuItem(text);
+        if (item.DropDown is ToolStripDropDownMenu dd) Dress(dd);
+        return item;
+    }
+
+    private static void Dress(ToolStripDropDownMenu menu)
+    {
+        menu.Renderer = new Renderer();
+        menu.BackColor = Back;
+        menu.ForeColor = Text;
+        menu.ShowImageMargin = false;
+        menu.ShowCheckMargin = true;
+        menu.Font = new Font("Segoe UI", 9.5f);
+        menu.Padding = new Padding(2, 4, 2, 4);
         // Rounded corners like native Windows 11 menus (ignored on Windows 10).
         menu.HandleCreated += (_, _) =>
         {
             int round = DWMWCP_ROUND;
             try { DwmSetWindowAttribute(menu.Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int)); } catch { }
         };
-        // Follow the Windows theme: re-read it, and recolour, each time the menu opens.
-        menu.Opening += (_, _) =>
-        {
-            Theme.Refresh();
-            menu.BackColor = Back;
-            menu.ForeColor = Text;
-            StyleItems(menu);
-        };
-        return menu;
     }
 
-    public static void StyleItems(ContextMenuStrip menu)
+    public static void StyleItems(ToolStrip menu)
     {
-        foreach (ToolStripItem item in menu.Items)
+        foreach (ToolStripItem item in menu.Items) StyleItem(item);
+    }
+
+    public static void StyleItem(ToolStripItem item)
+    {
+        item.ForeColor = Text;
+        item.BackColor = Back;
+        if (item is ToolStripMenuItem mi)
         {
-            item.ForeColor = Text;
-            item.BackColor = Back;
-            if (item is ToolStripMenuItem) item.Padding = new Padding(4, 5, 12, 5);
+            mi.Padding = new Padding(4, 5, 12, 5);
+            foreach (ToolStripItem sub in mi.DropDownItems) StyleItem(sub);
         }
     }
 
@@ -73,10 +80,10 @@ internal static class TrayMenu
     {
         public Renderer() : base(new Colors()) { RoundedEdges = false; }
 
-        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
         {
-            using var fill = new SolidBrush(Back);
-            e.Graphics.FillRectangle(fill, e.AffectedBounds);
+            e.ArrowColor = e.Item?.Enabled == false ? TextDisabled : Text;
+            base.OnRenderArrow(e);
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace RedrixMirror;
@@ -20,7 +22,9 @@ internal sealed class Card : Panel
 {
     public string Heading = "";
     public string Sub = "";
-    public int Radius = 8;
+    public int Radius = 10;
+    /// <summary>Y positions of the hairlines between setting rows.</summary>
+    public readonly List<int> Dividers = new();
     /// <summary>Y coordinate where rows may start, i.e. below the heading block.</summary>
     public int ContentTop => Heading.Length == 0 ? 18 : (Sub.Length == 0 ? 52 : 70);
 
@@ -43,6 +47,12 @@ internal sealed class Card : Panel
             TextRenderer.DrawText(g, Heading, Theme.Strong, new Point(20, 18), Theme.Text);
         if (Sub.Length > 0)
             TextRenderer.DrawText(g, Sub, Theme.Small, new Point(20, 42), Theme.TextFaint);
+        if (Dividers.Count > 0)
+        {
+            g.SmoothingMode = SmoothingMode.None;
+            using var pen = new Pen(Theme.Border);
+            foreach (int y in Dividers) g.DrawLine(pen, 20, y, Width - 21, y);
+        }
     }
 }
 
@@ -413,7 +423,7 @@ internal sealed class FlatBtn : Button
 
     private bool _hot;
     public Kind Weight = Kind.Standard;
-    public int Radius = 4;
+    public int Radius = 6;
 
     public FlatBtn()
     {
@@ -593,5 +603,170 @@ internal sealed class BrandMark : Control
         p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
         p.CloseFigure();
         return p;
+    }
+}
+
+/// <summary>
+/// ComboBox drawn the Stage ARC way: rounded, a hairline border on a slightly darker bottom
+/// edge, a thin chevron, and the accent along the bottom while it has the focus. Still a real
+/// ComboBox - the list, the keyboard and every event are Windows' own - only the closed face
+/// is painted here. An editable one keeps Windows' edit box and gets the frame around it.
+/// </summary>
+internal sealed class RoundedCombo : ComboBox
+{
+    public int Radius = 6;
+    private bool _hot;
+
+    private const int WM_PAINT = 0x000F;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PAINTSTRUCT
+    {
+        public IntPtr hdc; public int fErase; public RECT rcPaint; public int fRestore; public int fIncUpdate;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct COMBOBOXINFO
+    {
+        public int cbSize; public RECT rcItem; public RECT rcButton; public int stateButton;
+        public IntPtr hwndCombo, hwndItem, hwndList;
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr BeginPaint(IntPtr hWnd, out PAINTSTRUCT ps);
+    [DllImport("user32.dll")] private static extern bool EndPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
+    [DllImport("user32.dll")] private static extern bool GetComboBoxInfo(IntPtr hWnd, ref COMBOBOXINFO info);
+
+    protected override void OnMouseEnter(EventArgs e) { _hot = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        // The edit box of an editable combo is a child window: moving onto it is a "leave".
+        if (!ClientRectangle.Contains(PointToClient(Cursor.Position))) { _hot = false; Invalidate(); }
+        base.OnMouseLeave(e);
+    }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+    protected override void OnDropDownClosed(EventArgs e) { Invalidate(); base.OnDropDownClosed(e); }
+    protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }
+    protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_PAINT && DropDownStyle == ComboBoxStyle.DropDownList)
+        {
+            BeginPaint(Handle, out var ps);
+            try
+            {
+                using var screen = Graphics.FromHdc(ps.hdc);
+                using var buf = BufferedGraphicsManager.Current.Allocate(screen, ClientRectangle);
+                PaintFace(buf.Graphics, drawText: true);
+                buf.Render(screen);
+            }
+            catch { /* a failed paint must never take the window down */ }
+            finally { EndPaint(Handle, ref ps); }
+            m.Result = IntPtr.Zero;
+            return;
+        }
+
+        base.WndProc(ref m);
+
+        if (m.Msg == WM_PAINT && DropDownStyle != ComboBoxStyle.DropDownList)
+        {
+            try
+            {
+                using var g = Graphics.FromHwnd(Handle);
+                var info = new COMBOBOXINFO { cbSize = Marshal.SizeOf<COMBOBOXINFO>() };
+                if (GetComboBoxInfo(Handle, ref info))
+                    g.ExcludeClip(Rectangle.FromLTRB(info.rcItem.Left, info.rcItem.Top,
+                                                     info.rcItem.Right, info.rcItem.Bottom));
+                PaintFace(g, drawText: false);
+            }
+            catch { }
+        }
+    }
+
+    private void PaintFace(Graphics g, bool drawText)
+    {
+        var back = Parent?.BackColor ?? Theme.Card;
+        using (var b = new SolidBrush(back)) g.FillRectangle(b, ClientRectangle);
+
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var r = new Rectangle(0, 0, Width - 1, Height - 1);
+        Color fill = !Enabled ? Theme.Disabled : (_hot || DroppedDown) ? Theme.ControlHot : Theme.Control;
+        Theme.FillRound(g, r, Radius, fill, Theme.Border);
+
+        g.SmoothingMode = SmoothingMode.None;
+        if (Enabled && (Focused || DroppedDown))
+        {
+            using var pen = new Pen(Theme.Accent, 2f);
+            g.DrawLine(pen, r.X + Radius, r.Bottom - 1, r.Right - Radius, r.Bottom - 1);
+        }
+        else if (Enabled)
+        {
+            using var pen = new Pen(Theme.BorderStrong);
+            g.DrawLine(pen, r.X + Radius, r.Bottom, r.Right - Radius, r.Bottom);
+        }
+
+        if (drawText)
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(11, 0, Width - 11 - 32, Height),
+                Enabled ? Theme.Text : Theme.DisabledText,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis
+                | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+
+        // Chevron, like the Stage ARC select arrow.
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int cx = Width - 17, cy = Height / 2;
+        using (var pen = new Pen(Enabled ? Theme.TextDim : Theme.DisabledText, 1.4f)
+               { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            g.DrawLines(pen, new[] { new PointF(cx - 4, cy - 2), new PointF(cx, cy + 2), new PointF(cx + 4, cy - 2) });
+    }
+}
+
+/// <summary>Rounded frame for a borderless TextBox or NumericUpDown, matching RoundedCombo.</summary>
+internal sealed class RoundBox : Panel
+{
+    public readonly Control Inner;
+    public int Radius = 6;
+
+    public RoundBox(Control inner)
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
+               | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        Inner = inner;
+        BackColor = Theme.Card;
+        Height = 32;
+        if (inner is TextBox t) t.BorderStyle = BorderStyle.None;
+        if (inner is NumericUpDown n) n.BorderStyle = BorderStyle.None;
+        Controls.Add(inner);
+        inner.Enter += (_, _) => Invalidate();
+        inner.Leave += (_, _) => Invalidate();
+    }
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        Inner.SetBounds(10, Math.Max(0, (Height - Inner.Height) / 2), Math.Max(10, Width - 14), Inner.Height);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var r = new Rectangle(0, 0, Width - 1, Height - 1);
+        Theme.FillRound(g, r, Radius, Inner.Enabled ? Theme.Control : Theme.Disabled, Theme.Border);
+        g.SmoothingMode = SmoothingMode.None;
+        if (Inner.ContainsFocus)
+        {
+            using var pen = new Pen(Theme.Accent, 2f);
+            g.DrawLine(pen, r.X + Radius, r.Bottom - 1, r.Right - Radius, r.Bottom - 1);
+        }
+        else
+        {
+            using var pen = new Pen(Theme.BorderStrong);
+            g.DrawLine(pen, r.X + Radius, r.Bottom, r.Right - Radius, r.Bottom);
+        }
     }
 }

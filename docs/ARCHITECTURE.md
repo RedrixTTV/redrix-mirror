@@ -314,10 +314,11 @@ auto-sizing containers collapsed to height 0, which is why the original window w
 | File | Purpose |
 |---|---|
 | `Program.cs` | Entry point → tray app |
-| `TrayContext.cs` | NotifyIcon + menu, owns the engine |
+| `TrayContext.cs` | NotifyIcon + menu with quick settings (source/window/target, 60/30 fps, tone mapping), owns the engine |
+| `TrayMenu.cs` | Stage ARC's dark tray menu renderer, also applied to submenus |
 | `SettingsForm.cs` | Local settings GUI: navigation rail, card pages, live status pill (all parameters) |
 | `Theme.cs` | Windows 11 dark palette, fonts, system accent colour, rounded-rect helpers, DWM dark title bar, framework dark mode via reflection |
-| `Controls.cs` | Painted controls the framework lacks: `Card`, `ToggleSwitch`, `Slider`, `NavItem`, `FlatBtn`, `StatusPill` |
+| `Controls.cs` | Painted controls the framework lacks: `Card` (with row hairlines), `ToggleSwitch`, `Slider`, `NavItem`, `FlatBtn`, `StatusPill`, `RoundedCombo`, `RoundBox` |
 | `MirrorEngine.cs` | Render loop (start/stop), display enumeration, live config reload |
 | `Renderer.cs` | Swap chain + layout/crop geometry + shader pipeline (consumes `ICaptureSource`) |
 | `ICaptureSource.cs` | Capture-source seam (FP16 SRV + size/HDR/cursor + acquire/recover/refresh) |

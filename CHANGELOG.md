@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.23.0 - Tray quick settings, Stage ARC setting rows, cursor fix
+
+### Fixed
+- **The mouse cursor in monitor mode** showed up tiny inside a black box. Windows 11 hands over
+  sized and coloured pointers (and some others) as a "masked colour" shape on a canvas much
+  bigger than the arrow, where most of the canvas means "leave the screen alone". That part was
+  being drawn as solid black. It is now see-through, so the cursor looks as it does on your screen.
+
+### Tray menu
+- **Quick settings**, like the extra choices in Creative Stage Arc's tray menu:
+  - **Source monitor ▸**, **Window ▸** and **Target monitor ▸**, listing what is connected or open
+    right now, with the current choice ticked. Picking a monitor or a window switches the source
+    mode to match, as picking a window in Settings always has.
+  - **60 fps / 30 fps** (the present mode) and **HDR tone mapping**, which apply live.
+  - They write the same settings the settings window does. A new source, window or target while
+    mirroring restarts the render for you; an open settings window reopens so it shows the change.
+- **The menu now looks exactly like Stage ARC's**: always its dark menu, colour for colour, with
+  submenus drawn the same way. It no longer turns light in Windows light mode. The tick uses your
+  Windows accent colour rather than orange.
+
+### Settings window
+- **Settings are laid out as Stage ARC's are**: each card is a list of rows with the name and a
+  short hint on the left, the control on the right, and a thin line between rows.
+- **Shorter text.** The long explanations under settings are cut down to a line or so each. The
+  full explanations are still in the user guide.
+- **Rounder shapes**: rounder cards, buttons in Stage ARC's style, and rounded drop-downs and
+  number boxes with a thin chevron and an accent underline when focused. Drop-downs are still
+  real drop-downs.
+- No setting, toggle, button or page changed in what it does. With the text taken out, the page
+  code is identical to v1.22.0.
+
+
 ## v1.22.0 - Creative Stage Arc's shape, installer and layout
 
 A restructure and a new look. **Nothing about what Redrix Mirror does has changed**: every page,
