@@ -78,9 +78,9 @@ GitHub-hosted Windows machine:
 - **On every push to `main` and every pull request** - so a change that doesn't compile is caught
   straight away. The built exe and installer are attached to the run as an artifact called
   `redrix-mirror`, downloadable from the run's page for a while.
-- **On a version tag** (`v1.2.3`) - the same build, then a GitHub release is published with the
-  installer and the portable exe attached, and that version's section of `CHANGELOG.md` as the
-  release notes.
+- **When a release is published on GitHub** - the same build for that release's tag, then the
+  installer and the portable exe are attached to the release. If the release was published
+  without a description, that version's section of `CHANGELOG.md` is filled in as its notes.
 
 It runs the same `installer\build_installer.ps1` as `build.bat`, so a green build there means the
 local build works too.
@@ -94,15 +94,17 @@ local build works too.
    - `installer\RedrixMirror.iss` → `#define MyAppVersion "1.2.3"`
 2. **Add a section to the top of `CHANGELOG.md`** starting `## v1.2.3 - ...`. It becomes the
    release notes.
-3. **Commit, tag and push:**
-   ```bash
-   git commit -am "Release 1.2.3"
-   git tag v1.2.3
-   git push origin main v1.2.3
-   ```
-4. The workflow builds and publishes the release. It **refuses to publish** if the tag doesn't
+3. **Commit and push to `main`**, and wait for the build to go green.
+4. **On GitHub, open Releases → Draft a new release:**
+   - **Choose a tag** → type `v1.2.3` → *Create new tag on publish*, target `main`.
+   - Title: `Redrix Mirror 1.2.3`.
+   - Leave the description empty to have it filled in from the changelog, or write your own.
+   - **Publish release.**
+5. The workflow builds that version and attaches **`Redrix-Mirror-Setup-1.2.3.exe`** and
+   **`RedrixMirror.exe`** to the release, a few minutes later. It **refuses** if the tag doesn't
    match the version in both files: the in-app update check compares the release tag with the
-   version the app reports, so a mismatch would offer people the same release forever.
+   version the app reports, so a mismatch would offer people the same release forever. If that
+   happens, delete the release and its tag, fix the version, and publish again.
 
 People running the app see the new version under **About → Check for updates**, and from the
 quiet check at startup.

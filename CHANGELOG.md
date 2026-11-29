@@ -9,9 +9,9 @@ The first public release, at [github.com/RedrixTTV/redrix-mirror](https://github
   project's repository, whose version numbers belong to a different program.
   **About → Check for updates** links here, and the About page credits the original with a
   link of its own.
-- **Builds and releases are automatic.** Every push is built on a GitHub Windows machine, and a
-  version tag publishes the installer and portable exe as a release. The build refuses to
-  publish a tag that doesn't match the app's version.
+- **Builds and releases are automatic.** Every push is built on a GitHub Windows machine, and
+  publishing a release on GitHub builds that version and attaches the installer and portable
+  exe to it. The build refuses a release whose tag doesn't match the app's version.
 - **New documentation:** a user guide covering every setting, a performance and troubleshooting
   guide, a configuration reference generated from the code, and a building guide.
 - The README logo was the original project's; it's Redrix Mirror's own mark now.

@@ -197,8 +197,9 @@ build.bat             :: self-contained publish\RedrixMirror.exe
 build.bat installer   :: app + installer -> installer\out\Redrix-Mirror-Setup-x.y.z.exe
 ```
 
-Every push is also built on GitHub's Windows machines, and every version tag is published as a
-release automatically. Details in [docs/BUILDING.md](docs/BUILDING.md).
+Every push is also built on GitHub's Windows machines, and publishing a release on GitHub builds
+that version and attaches the installer to it automatically. Details in
+[docs/BUILDING.md](docs/BUILDING.md).
 
 ---
 

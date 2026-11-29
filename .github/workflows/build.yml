@@ -1,5 +1,6 @@
-# Builds Redrix Mirror on a Windows machine on every push and pull request, and on a version
-# tag (v1.2.3) publishes the installer and the portable exe as a GitHub release.
+# Builds Redrix Mirror on a Windows machine on every push and pull request. When a release is
+# published on GitHub (Releases -> Draft a new release, tag v1.2.3), it builds that version and
+# attaches the installer and the portable exe to the release.
 #
 # The build runs the same scripts as build.bat (installer\build_installer.ps1, which calls
 # publish.ps1), so a green build here means build.bat works too.
@@ -8,9 +9,10 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -59,10 +61,10 @@ jobs:
             installer/out/Redrix-Mirror-Setup-*.exe
           if-no-files-found: error
 
-  release:
-    name: Publish release
+  attach:
+    name: Attach files to the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,22 +76,27 @@ jobs:
           name: redrix-mirror
           path: dist
 
-      # The release notes are this version's section of CHANGELOG.md.
-      - name: Create the release
+      # Attach the installer and exe. If the release was published without a description, fill
+      # it in from this version's section of CHANGELOG.md.
+      - name: Attach files and notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          BODY: ${{ github.event.release.body }}
         run: |
           ver="${TAG#v}"
-          awk -v head="## v${ver} " 'index($0, head) == 1 { f = 1; next } f && /^## v/ { exit } f { print }' \
-            CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
-          {
-            echo
-            echo "---"
-            echo "**Install:** download \`Redrix-Mirror-Setup-${ver}.exe\` and run it (per-user, no admin)."
-            echo "**Portable:** \`RedrixMirror.exe\` runs on its own, no installer needed."
-            echo "Your settings in \`%LOCALAPPDATA%\\RedrixMirror\` are kept when you update."
-          } >> notes.md
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Redrix Mirror ${ver}" \
-            --notes-file notes.md dist/publish/RedrixMirror.exe dist/installer/out/Redrix-Mirror-Setup-*.exe
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            dist/publish/RedrixMirror.exe dist/installer/out/Redrix-Mirror-Setup-*.exe
+          if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
+            awk -v head="## v${ver} " 'index($0, head) == 1 { f = 1; next } f && /^## v/ { exit } f { print }' \
+              CHANGELOG.md > notes.md
+            [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+            {
+              echo
+              echo "---"
+              echo "**Install:** download \`Redrix-Mirror-Setup-${ver}.exe\` and run it (per-user, no admin)."
+              echo "**Portable:** \`RedrixMirror.exe\` runs on its own, no installer needed."
+              echo "Your settings in \`%LOCALAPPDATA%\\RedrixMirror\` are kept when you update."
+            } >> notes.md
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          fi
