@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- A Windows SDK TFM (rather than plain net9.0-windows) unlocks the WinRT projections,
+         among them Windows.Graphics.Capture (WGC) for window / full-screen app capture. WinForms
+         stays. API surface 26100 (so IsBorderRequired and the 24H2 capture throttle,
+         MinUpdateInterval, are both known) but a runtime floor of 19041, so the app still runs
+         on Windows 10 (2004+, the WGC minimum); newer APIs are version-guarded at runtime
+         (OperatingSystem.IsWindowsVersionAtLeast plus ApiInformation). -->
+    <TargetFramework>net9.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>RedrixMirror</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+    <Version>1.20.2</Version>
+    <Product>Redrix Mirror</Product>
+    <Company>Redrix</Company>
+    <Description>Screen Mirror Tool for capture cards (HDR-to-SDR tonemapping)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D11" Version="3.6.2" />
+    <PackageReference Include="Vortice.DXGI" Version="3.6.2" />
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="mirror_config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Icons for the tray and the window (fixed LogicalName so AppIcon.Load finds them).
+         app.ico = the base icon (window); the other three are the same artwork in the
+         colour of each mirroring state, for the tray. -->
+    <EmbeddedResource Include="assets\app.ico">
+      <LogicalName>app.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="assets\app_run.ico">
+      <LogicalName>app_run.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="assets\app_warn.ico">
+      <LogicalName>app_warn.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="assets\app_idle.ico">
+      <LogicalName>app_idle.ico</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

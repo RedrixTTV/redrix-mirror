@@ -1,0 +1,95 @@
+# Builds Redrix Mirror on a Windows machine on every push and pull request, and on a version
+# tag (v1.2.3) publishes the installer and the portable exe as a GitHub release.
+#
+# The build runs the same scripts as build.bat (installer\build_installer.ps1, which calls
+# publish.ps1), so a green build here means build.bat works too.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build app and installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      # A release must carry the version the app reports, or the in-app update check would
+      # keep offering the same release. Both places the version lives are checked.
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $proj = (Select-String -Path RedrixMirror.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+          $iss  = (Select-String -Path installer\RedrixMirror.iss -Pattern '#define MyAppVersion "([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$proj" -ne $env:TAG) { throw "Tag $env:TAG does not match <Version>$proj</Version> in RedrixMirror.csproj" }
+          if ($iss -ne $proj) { throw "installer\RedrixMirror.iss has version $iss, the project has $proj" }
+          Write-Host "Version $proj matches tag $env:TAG"
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\build_installer.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redrix-mirror
+          path: |
+            publish/RedrixMirror.exe
+            installer/out/Redrix-Mirror-Setup-*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: redrix-mirror
+          path: dist
+
+      # The release notes are this version's section of CHANGELOG.md.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ver="${TAG#v}"
+          awk -v head="## v${ver} " 'index($0, head) == 1 { f = 1; next } f && /^## v/ { exit } f { print }' \
+            CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+          {
+            echo
+            echo "---"
+            echo "**Install:** download \`Redrix-Mirror-Setup-${ver}.exe\` and run it (per-user, no admin)."
+            echo "**Portable:** \`RedrixMirror.exe\` runs on its own, no installer needed."
+            echo "Your settings in \`%LOCALAPPDATA%\\RedrixMirror\` are kept when you update."
+          } >> notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Redrix Mirror ${ver}" \
+            --notes-file notes.md dist/publish/RedrixMirror.exe dist/installer/out/Redrix-Mirror-Setup-*.exe

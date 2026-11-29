@@ -1,0 +1,9 @@
+# Windows scripts must be CRLF on checkout, whatever the platform: cmd.exe misparses an LF
+# build.bat, and Windows PowerShell 5.1 is happier with CRLF scripts.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+
+# Binary assets
+*.ico binary
+*.png binary

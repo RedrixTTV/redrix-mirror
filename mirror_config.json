@@ -1,0 +1,38 @@
+{
+  "tonemap_enabled": true,
+  "operator": "bt2390",
+  "source_peak_nits": 1000.0,
+  "target_paperwhite": 200.0,
+  "exposure": 0.0,
+  "saturation": 1.0,
+  "contrast": 1.0,
+  "gamma": 1.0,
+
+  "layout_mode": "top_strip",
+  "content_offset_y": 0,
+  "crop_x": 0.0,
+  "crop_y": 0.0,
+  "crop_w": 1.0,
+  "crop_h": 1.0,
+
+  "capture_format": "auto",
+  "render_gpu": "auto",
+  "high_perf_gpu": false,
+  "output_bit_depth": 8,
+  "source_display": 0,
+  "target_display": 0,
+  "output_mode": "fullscreen_block",
+  "output_width": 1920,
+  "output_height": 1080,
+  "tonemap_mode": "luminance",
+  "highlight_desat": 0.25,
+  "dither": true,
+  "idle_skip": true,
+
+  "present_mode": "vsync60",
+  "render_priority": "above",
+  "gpu_priority": -7,
+  "cpu_affinity": "off",
+  "multi_threaded": false,
+  "vsync": true
+}
