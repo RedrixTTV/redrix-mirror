@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// The tray's right-click menu, drawn exactly the way Creative Stage Arc draws its own: always

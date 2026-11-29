@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>What the tray icon's colour is reporting.</summary>
 internal enum MirrorState

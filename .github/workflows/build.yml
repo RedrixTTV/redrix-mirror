@@ -1,4 +1,4 @@
-# Builds Redrix Mirror on a Windows machine on every push and pull request. When a release is
+# Builds UCMIROR (Universal Capture Mirror) on a Windows machine on every push and pull request. When a release is
 # published on GitHub (Releases -> Draft a new release, tag v1.2.3), it builds that version and
 # attaches the installer and the portable exe to the release.
 #
@@ -37,9 +37,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           $bat  = (Select-String -Path build.bat -Pattern '^set VERSION=(.+)$').Matches[0].Groups[1].Value.Trim()
-          $proj = (Select-String -Path RedrixMirror.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+          $proj = (Select-String -Path UCMIROR.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
           if ("v$bat" -ne $env:TAG) { throw "Tag $env:TAG does not match 'set VERSION=$bat' in build.bat" }
-          if ($proj -ne $bat) { throw "RedrixMirror.csproj has <Version>$proj</Version>, build.bat has $bat" }
+          if ($proj -ne $bat) { throw "UCMIROR.csproj has <Version>$proj</Version>, build.bat has $bat" }
           Write-Host "Version $bat matches tag $env:TAG"
 
       - name: Install Inno Setup if missing
@@ -55,10 +55,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: redrix-mirror
-          path: |
-            publish/RedrixMirror.exe
-            dist/RedrixMirror-Setup-*.exe
+          name: ucmiror
+          path: dist/UCMIROR-*.exe
           if-no-files-found: error
 
   attach:
@@ -73,7 +71,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: redrix-mirror
+          name: ucmiror
           path: dist
 
       # Attach the installer and exe. If the release was published without a description, fill
@@ -86,7 +84,7 @@ jobs:
         run: |
           ver="${TAG#v}"
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            dist/publish/RedrixMirror.exe dist/dist/RedrixMirror-Setup-*.exe
+            "dist/UCMIROR-${ver}.exe" "dist/UCMIROR-${ver}-Setup.exe"
           if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
             awk -v head="## v${ver} " 'index($0, head) == 1 { f = 1; next } f && /^## v/ { exit } f { print }' \
               CHANGELOG.md > notes.md
@@ -94,9 +92,9 @@ jobs:
             {
               echo
               echo "---"
-              echo "**Install or update:** download \`RedrixMirror-Setup-${ver}.exe\` and run it. It installs to Program Files and updates an existing install in place."
-              echo "**Portable:** \`RedrixMirror.exe\` runs on its own, no installer needed."
-              echo "Your settings in \`%LOCALAPPDATA%\\RedrixMirror\` are kept when you update."
+              echo "**Install or update:** download \`UCMIROR-${ver}-Setup.exe\` and run it. It installs to Program Files and updates an existing install in place (including one still called Redrix Mirror)."
+              echo "**Portable:** \`UCMIROR-${ver}.exe\` runs on its own, no installer needed."
+              echo "Your settings in \`%LOCALAPPDATA%\\UCMIROR\` are kept when you update."
             } >> notes.md
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
           fi

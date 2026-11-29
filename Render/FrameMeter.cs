@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Measures the source and present rates, and - under vsync only - decides which source

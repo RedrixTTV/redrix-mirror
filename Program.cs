@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Windows.Forms;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 internal static class Program
 {
@@ -9,8 +9,8 @@ internal static class Program
     private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
 
     // Named objects for single-instance handling (mutex) + signal to show Settings in the running instance.
-    internal const string ShowSettingsEvent = "RedrixMirror.ShowSettings.Event";
-    private const string MutexName = "RedrixMirror.SingleInstance.Mutex";
+    internal const string ShowSettingsEvent = "UCMIROR.ShowSettings.Event";
+    private const string MutexName = "UCMIROR.SingleInstance.Mutex";
 
     [STAThread]
     private static void Main()

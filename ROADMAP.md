@@ -1,11 +1,18 @@
 # Roadmap
 
+> Up to v1.23.0 this app was called **Redrix Mirror**; older entries keep the old name.
+
 > Entries below v1.7.0 are kept as written when they shipped, and some no longer describe this
 > build. The scaling modes and the `windowed` and `exclusive` output modes were **removed in
 > v1.7.0**; the frame cap (`fps_cap` / `auto_cap`) and the GPU-scheduling toggle were
 > **removed in v1.8.0**. The HTTP control agent and its OBS browser dock were **removed in v1.5.5**, so the app
 > opens no port and serves no page. The sleep-based frame pacer described under v1.4.0 was
 > **replaced in v1.6.0**: the cap no longer waits for anything.
+
+## Done in v1.24.0 ✓
+
+- **Renamed to UCMIROR (Universal Capture Mirror)**, with an installer that replaces Redrix
+  Mirror and settings and sign-in start carried over.
 
 ## Done in v1.23.0 ✓
 

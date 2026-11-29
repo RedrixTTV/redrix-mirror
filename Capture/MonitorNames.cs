@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>Stable monitor metadata for a GDI display (\\.\DISPLAYx).</summary>
 internal readonly struct MonitorMeta

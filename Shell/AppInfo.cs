@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Central app metadata (version from the assembly, repo/copyright for the About page).
@@ -11,7 +11,8 @@ namespace RedrixMirror;
 /// </summary>
 internal static class AppInfo
 {
-    public const string Name = "Redrix Mirror";
+    public const string Name = "UCMIROR";
+    public const string FullName = "Universal Capture Mirror";
     public const string Copyright = "© 2026 Redrix — MIT License";
 
     /// <summary>This project's repository: the About page link and the update check.</summary>

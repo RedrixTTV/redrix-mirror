@@ -2,7 +2,7 @@ using Microsoft.Win32;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Local settings window - every render parameter the engine reads, in one place.
@@ -23,7 +23,7 @@ namespace RedrixMirror;
 public sealed class SettingsForm : Form
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValue = "RedrixMirror";          // must match the installer's [Registry] value name
+    private const string RunValue = "UCMIROR";          // must match the installer's [Registry] value name
 
     // Layout metrics (Stage ARC: 248 px sidebar, 28/36 px page padding, 20 px card padding)
     private const int RailW = 248, PageMargin = 36, CardW = 720, CardPad = 20;
@@ -208,15 +208,26 @@ public sealed class SettingsForm : Form
             AutoSize = false, Location = new Point(66, 18), Size = new Size(RailW - 74, 22),
             TextAlign = ContentAlignment.MiddleLeft,
         };
+        // The full name under the short one; the version sits beside the short one, where
+        // there is room for it.
+        var full = new Label
+        {
+            Text = AppInfo.FullName, Font = Theme.Small, ForeColor = Theme.TextFaint,
+            BackColor = Theme.Rail, AutoSize = false, Location = new Point(66, 40), Size = new Size(RailW - 74, 18),
+            TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
+        };
+        int nameW = TextRenderer.MeasureText(AppInfo.Name, Theme.Brand, Size.Empty, TextFormatFlags.NoPadding).Width;
         var ver = new Label
         {
-            Text = "Capture card mirror · v" + AppInfo.Version, Font = Theme.Small, ForeColor = Theme.TextFaint,
-            BackColor = Theme.Rail, AutoSize = false, Location = new Point(66, 40), Size = new Size(RailW - 74, 18),
-            TextAlign = ContentAlignment.MiddleLeft,
+            Text = "v" + AppInfo.Version, Font = Theme.Small, ForeColor = Theme.TextFaint,
+            BackColor = Theme.Rail, AutoSize = false, Location = new Point(66 + nameW + 8, 20),
+            Size = new Size(Math.Max(10, RailW - 8 - (66 + nameW + 8)), 20), TextAlign = ContentAlignment.MiddleLeft,
         };
+        brand.Width = nameW + 6;
         _rail.Controls.Add(mark);
         _rail.Controls.Add(brand);
         _rail.Controls.Add(ver);
+        _rail.Controls.Add(full);
         _railY = 80;
     }
 
@@ -923,7 +934,7 @@ public sealed class SettingsForm : Form
         // which was deleted with the HTTP agent in v1.5.5 - and they went with it, leaving the
         // app able to start at sign-in with no way to see or change that from inside it.
         NewCard("Startup", "");
-        ToggleRow("Start Redrix Mirror when I sign in", IsLoginAutostart(),
+        ToggleRow("Start UCMIROR when I sign in", IsLoginAutostart(),
                   SetLoginAutostart, Persist.Nothing);
         Note("Opens quietly in the tray when you sign in.");
         ToggleRow("Start mirroring automatically when the app launches", _app.AutostartMirror,

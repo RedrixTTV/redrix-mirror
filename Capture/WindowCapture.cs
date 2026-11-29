@@ -8,7 +8,7 @@ using Windows.Graphics.DirectX;
 using Windows.Graphics.DirectX.Direct3D11;
 using WinRT;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Capture of ONE window / full-screen application via <b>Windows.Graphics.Capture</b> (WGC) -

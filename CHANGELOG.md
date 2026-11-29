@@ -1,5 +1,31 @@
 # Changelog
 
+> Up to v1.23.0 this app was called **Redrix Mirror**. The entries below that version are kept as
+> they were written, under the old name.
+
+## v1.24.0 - Renamed to UCMIROR (Universal Capture Mirror)
+
+Redrix Mirror is now **UCMIROR - Universal Capture Mirror**, a name that says what the tool does.
+**Nothing else changed**: every page, setting, toggle and tray item works exactly as in v1.23.0.
+
+### What is renamed
+- **The app**: `UCMIROR.exe`, shown as UCMIROR in the window, the tray, Installed apps and the
+  Start menu, with "Universal Capture Mirror" under the name in the sidebar.
+- **The downloads**: `UCMIROR-1.24.0-Setup.exe` (installer) and `UCMIROR-1.24.0.exe` (portable).
+  `build.bat` now puts both in `dist\`.
+- **Where it installs**: `C:\Program Files\UCMIROR` (or your user's programs folder).
+- **Your settings folder**: `%LOCALAPPDATA%\UCMIROR`.
+- **The start-at-sign-in entry**, the project, the installer script and the code namespace.
+
+### Coming from Redrix Mirror
+- **Run the UCMIROR installer as normal.** It closes Redrix Mirror, removes it (the Program Files
+  install, and the per-user copy from v1.21.0 and earlier) and installs UCMIROR in its place.
+- **Your settings come with you**: on first start UCMIROR copies them from
+  `%LOCALAPPDATA%\RedrixMirror`. That folder is left as it was; delete it whenever you like.
+- **Start at sign-in carries over** under the new name, whether the installer or the app set it.
+- The portable exe does the same settings and sign-in carry-over on its first start.
+
+
 ## v1.23.0 - Tray quick settings, Stage ARC setting rows, cursor fix
 
 ### Fixed

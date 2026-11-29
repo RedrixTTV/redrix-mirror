@@ -1,4 +1,4 @@
-"""Generates the Redrix Mirror icons.
+"""Generates the UCMIROR icons.
 
   app.ico      - the app (exe, window, taskbar): red badge
   app_idle.ico - tray, stopped:   red badge

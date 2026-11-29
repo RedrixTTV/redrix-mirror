@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Asks GitHub for the latest release and compares it with the running version.
@@ -22,7 +22,7 @@ internal static class UpdateCheck
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         // GitHub requires a User-Agent, otherwise it answers 403.
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("RedrixMirror", AppInfo.Version));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("UCMIROR", AppInfo.Version));
         c.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return c;
     }

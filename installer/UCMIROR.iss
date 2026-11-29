@@ -1,21 +1,26 @@
-; Redrix Mirror installer (Inno Setup 6)
+; UCMIROR (Universal Capture Mirror) installer (Inno Setup 6)
 ; Built by build.bat after "dotnet publish" has filled ..\publish
 
-#define AppName "Redrix Mirror"
+#define AppName "UCMIROR"
+#define AppFullName "Universal Capture Mirror"
 #ifndef AppVersion
-  #define AppVersion "1.23.0"
+  #define AppVersion "1.24.0"
 #endif
-#define AppExe "RedrixMirror.exe"
+#define AppExe "UCMIROR.exe"
 #define AppPublisher "Redrix"
 #define AppURL "https://github.com/RedrixTTV/redrix-mirror"
 ; Never change this GUID: it is how a new installer recognises an existing install.
-#define AppGuid "A0275220-C650-42A8-8D21-A1528BF3225D"
-; The per-user installer used up to v1.21.0 (in %LocalAppData%\Programs\RedrixMirror). Setup
-; removes that copy when installing here, so there is only ever one Redrix Mirror installed.
+#define AppGuid "495461F9-B579-4BC6-A8F2-9A6F4EF0D1FB"
+; Before 1.24.0 this app was called Redrix Mirror. Setup removes those installs - the Program
+; Files one (1.22.0-1.23.0) and the per-user one (up to 1.21.0) - so only UCMIROR is left.
+; Their settings are copied over by the app itself on its first start.
+#define OldGuid "A0275220-C650-42A8-8D21-A1528BF3225D"
 #define OldPerUserGuid "5E1B7C92-3A64-4D08-9F2B-7C6A1E4D8B30"
-; Same Run value the app's "Start Redrix Mirror when I sign in" setting writes.
+#define OldExe "RedrixMirror.exe"
+; Same Run value the app's "Start UCMIROR when I sign in" setting writes.
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
-#define RunValue "RedrixMirror"
+#define RunValue "UCMIROR"
+#define OldRunValue "RedrixMirror"
 
 [Setup]
 AppId={{{#AppGuid}}
@@ -38,7 +43,7 @@ UsePreviousPrivileges=yes
 VersionInfoVersion={#AppVersion}
 VersionInfoCompany={#AppPublisher}
 VersionInfoProductName={#AppName}
-VersionInfoDescription={#AppName} Setup
+VersionInfoDescription={#AppName} ({#AppFullName}) Setup
 DefaultGroupName={#AppName}
 AllowNoIcons=yes
 ; Asks "install for all users (admin) or just me (no admin)".
@@ -48,7 +53,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 ; Setup closes the running app before replacing it, and reopens it after an update.
-AppMutex=RedrixMirror.SingleInstance.Mutex
+AppMutex=UCMIROR.SingleInstance.Mutex
 CloseApplications=force
 RestartApplications=yes
 SetupIconFile=..\Assets\app.ico
@@ -58,7 +63,7 @@ WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 OutputDir=..\dist
-OutputBaseFilename=RedrixMirror-Setup-{#AppVersion}
+OutputBaseFilename={#AppName}-{#AppVersion}-Setup
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -71,7 +76,7 @@ Name: "startup";       Description: "Start {#AppName} when you &sign in (in the 
 [Files]
 ; The app. mirror_config.json is left out here: the starting config below is the one an install uses.
 Source: "..\publish\*"; Excludes: "mirror_config.json"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Starting settings for a first run (copied into %LocalAppData%\RedrixMirror the first time the
+; Starting settings for a first run (copied into %LocalAppData%\UCMIROR the first time the
 ; app starts, if you have no settings there yet). Never overwritten on an update.
 Source: "default_config\mirror_config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
@@ -82,7 +87,7 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"; Tasks: startme
 Name: "{autodesktop}\{#AppName}";     Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; Same value the app's "Start Redrix Mirror when I sign in" setting uses, so the two stay in step.
+; Same value the app's "Start UCMIROR when I sign in" setting uses, so the two stay in step.
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#RunValue}"; \
   ValueData: """{app}\{#AppExe}"""; Flags: uninsdeletevalue; Tasks: startup
 
@@ -91,7 +96,7 @@ Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName} now"; Flags: nowait
 
 [Code]
 var
-  // Whether Redrix Mirror was set to start at sign-in before this setup ran - by an earlier
+  // Whether the app was set to start at sign-in before this setup ran - by an earlier
   // installer or by the app's own setting. The Run value is the one source of truth for it.
   StartedAtSignIn: Boolean;
   StartupTaskSynced: Boolean;
@@ -101,7 +106,9 @@ var
   Installed: String;
 begin
   Result := True;
-  StartedAtSignIn := RegValueExists(HKCU, '{#RunKey}', '{#RunValue}');
+  // Under either name: a Redrix Mirror that started at sign-in carries on doing so as UCMIROR.
+  StartedAtSignIn := RegValueExists(HKCU, '{#RunKey}', '{#RunValue}') or
+                     RegValueExists(HKCU, '{#RunKey}', '{#OldRunValue}');
   if RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#AppGuid}}_is1', 'DisplayVersion', Installed) or
      RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#AppGuid}}_is1', 'DisplayVersion', Installed) then
   begin
@@ -121,16 +128,13 @@ begin
   end;
 end;
 
-// Remove the per-user copy older versions installed, so the two never run side by side. Its
-// uninstaller removes only that program folder and its shortcuts; settings in
-// %LocalAppData%\RedrixMirror are not touched.
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+// Silently run one old install's uninstaller, if that install is there.
+procedure RemoveOld(Root: Integer; Guid: String);
 var
   Uninstaller: String;
   ResultCode: Integer;
 begin
-  Result := '';
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#OldPerUserGuid}}_is1', 'UninstallString', Uninstaller) then
+  if RegQueryStringValue(Root, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + Guid + '}_is1', 'UninstallString', Uninstaller) then
   begin
     Uninstaller := RemoveQuotes(Uninstaller);
     if FileExists(Uninstaller) then
@@ -138,9 +142,26 @@ begin
   end;
 end;
 
+// Remove Redrix Mirror (this app's old name), so the two never run side by side. Its
+// uninstallers remove only the program folder and shortcuts; its settings in
+// %LocalAppData%\RedrixMirror are kept, and the app copies them over on its first start.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  // A running Redrix Mirror would hold its files open; it is being replaced, so close it.
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#OldExe}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  RemoveOld(HKLM, '{#OldGuid}');
+  RemoveOld(HKCU, '{#OldGuid}');
+  RemoveOld(HKCU, '{#OldPerUserGuid}');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep <> ssPostInstall then Exit;
+  // The old name's entry is never wanted any more; the new one below takes its place.
+  RegDeleteValue(HKCU, '{#RunKey}', '{#OldRunValue}');
   if WizardSilent then
   begin
     // No tasks page was shown: keep start-at-sign-in exactly as it was before setup ran, now
@@ -162,7 +183,7 @@ begin
     // The app may have added itself to startup from its own settings.
     RegDeleteValue(HKCU, '{#RunKey}', '{#RunValue}');
     if (not UninstallSilent) and
-       (MsgBox('Also delete your Redrix Mirror settings and log?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
-      DelTree(ExpandConstant('{localappdata}\RedrixMirror'), True, True, True);
+       (MsgBox('Also delete your {#AppName} settings and log?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
+      DelTree(ExpandConstant('{localappdata}\{#AppName}'), True, True, True);
   end;
 end;

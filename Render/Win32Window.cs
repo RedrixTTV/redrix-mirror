@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Minimal Win32 window (no WinForms/WPF): borderless, topmost and covering one display
@@ -29,7 +29,7 @@ public sealed class Win32Window
     private static readonly object s_lock = new();
     private static readonly Dictionary<IntPtr, Win32Window> s_windows = new();
     private static bool s_classRegistered;
-    private const string ClassName = "RedrixMirrorWindowClass";
+    private const string ClassName = "UCMIRORWindowClass";
 
     // -- Cursor lock (cursor_block) --------------------------------------
     // Keeps the cursor out of the target display's rectangle, so it cannot be lost into a

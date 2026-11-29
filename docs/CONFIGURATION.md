@@ -1,6 +1,6 @@
 # Configuration reference
 
-Every setting Redrix Mirror stores lives in **`%LOCALAPPDATA%\RedrixMirror\mirror_config.json`**.
+Every setting UCMIROR stores lives in **`%LOCALAPPDATA%\UCMIROR\mirror_config.json`**.
 The settings window writes it for you, so there's normally no reason to open it, but it's plain
 JSON and can be edited by hand. A key that's missing takes its default.
 

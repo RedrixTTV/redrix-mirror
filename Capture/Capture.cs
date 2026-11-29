@@ -3,7 +3,7 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using SharpGen.Runtime;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// DXGI Desktop Duplication of one output. Delivers a shader-readable copy per frame

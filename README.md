@@ -1,8 +1,9 @@
 <p align="center">
-  <img src="docs/icon.png" width="112" alt="Redrix Mirror logo">
+  <img src="docs/icon.png" width="112" alt="UCMIROR logo">
 </p>
 
-<h1 align="center">Redrix Mirror</h1>
+<h1 align="center">UCMIROR</h1>
+<p align="center"><b>Universal Capture Mirror</b> · formerly Redrix Mirror</p>
 
 <p align="center">
   <b>Mirror a monitor, or just your game window, to a capture card - with proper HDR&nbsp;→&nbsp;SDR tone mapping and the game's own audio.</b>
@@ -37,7 +38,7 @@ The usual answers all have a catch:
   sound has to go out through your DAC and back in again - the capture card gets your DAC's
   processed output, not the game's own audio.
 
-**Redrix Mirror** does this one job properly. It takes a monitor, or a single window such as
+**UCMIROR** does this one job properly. It takes a monitor, or a single window such as
 your game, **tone maps HDR to SDR on the GPU**, fits it to the capture card's resolution, keeps
 your mouse out of that display, and sends the result to the capture card. It can also send the
 **game's own audio**, taken from inside Windows before any hardware touches it, to the capture
@@ -47,7 +48,7 @@ It runs from the system tray, applies most changes while it's running, and is bu
 the game as little as possible.
 
 <p align="center">
-  <img src="docs/ui-mockup.png" width="720" alt="Redrix Mirror settings window">
+  <img src="docs/ui-mockup.png" width="720" alt="UCMIROR settings window">
 </p>
 <p align="center">
   <sub>The settings window, laid out from the exact positions, sizes and colours in the code. It
@@ -124,17 +125,17 @@ works as normal.
 ## Install
 
 1. Go to the [**latest release**](https://github.com/RedrixTTV/redrix-mirror/releases/latest)
-   and download **`RedrixMirror-Setup-x.y.z.exe`**.
-2. Run it, and choose whether to install **for all users** (into `C:\Program Files\Redrix Mirror`,
+   and download **`UCMIROR-x.y.z-Setup.exe`**.
+2. Run it, and choose whether to install **for all users** (into `C:\Program Files\UCMIROR`,
    with an admin prompt) or **just for you** (no admin).
 3. Choose the folder if you like, whether you want **desktop** and **Start menu** shortcuts, and
    whether it should **start when you sign in**. Then finish - the app starts in your system tray,
-   running `RedrixMirror.exe` from the folder it was installed to.
+   running `UCMIROR.exe` from the folder it was installed to.
 
 > **Windows SmartScreen:** the installer isn't code-signed, so Windows may show *"Windows
 > protected your PC"*. Click **More info → Run anyway**.
 
-**Portable instead:** each release also has `RedrixMirror.exe` on its own. Put it anywhere and
+**Portable instead:** each release also has `UCMIROR-x.y.z.exe` on its own. Put it anywhere and
 run it - no installer, nothing else needed. Settings are kept in the same place either way.
 
 ---
@@ -166,13 +167,15 @@ The [**User guide**](docs/USER_GUIDE.md) walks through every page and setting.
 ## Updating
 
 Download and run the newer installer. It **finds your existing install and updates it in place**
-- same folder, same shortcuts, same startup option - closing Redrix Mirror first if it's running
+- same folder, same shortcuts, same startup option - closing UCMIROR first if it's running
 and reopening it afterwards. **Your settings are kept**: they live in
-`%LOCALAPPDATA%\RedrixMirror`, not in the program folder.
+`%LOCALAPPDATA%\UCMIROR`, not in the program folder.
 
-Coming from **v1.21.0 or earlier**, which installed per-user into `%LOCALAPPDATA%\Programs`, the
-new installer removes that old copy for you, so only one Redrix Mirror is ever installed. Your
-settings are kept, and if it started at sign-in, it still does.
+**Coming from Redrix Mirror** (this app's name up to v1.23.0): run the UCMIROR installer as
+normal. It closes and removes Redrix Mirror - from Program Files, or the per-user copy v1.21.0
+and earlier installed - and installs UCMIROR in its place. Your settings are copied over from
+`%LOCALAPPDATA%\RedrixMirror` on first start, and if it started at sign-in, it still does. The
+old settings folder is left alone; delete it once you're happy.
 
 To see whether there's a newer version: **Settings → About → Check for updates**. The app also
 checks quietly once at startup. It only ever tells you; it never downloads or installs anything
@@ -180,7 +183,7 @@ by itself.
 
 ## Uninstalling
 
-*Settings → Apps → Installed apps → Redrix Mirror → Uninstall.* This removes the program, its
+*Settings → Apps → Installed apps → UCMIROR → Uninstall.* This removes the program, its
 shortcuts and the start-at-sign-in entry, then asks whether to **delete your settings too**. Say
 no (the default) and a reinstall picks up where you left off.
 
@@ -210,8 +213,8 @@ winget install JRSoftware.InnoSetup
 
 Then double-click **`build.bat`**. It creates:
 
-- `publish\RedrixMirror.exe` - the app, self-contained, so the PC doesn't need .NET installed.
-- `dist\RedrixMirror-Setup-x.y.z.exe` - the installer.
+- `dist\UCMIROR-x.y.z.exe` - the app, self-contained, so the PC doesn't need .NET installed.
+- `dist\UCMIROR-x.y.z-Setup.exe` - the installer.
 
 Every push is also built on GitHub's Windows machines, and publishing a release on GitHub builds
 that version and attaches the installer to it automatically. Details in
@@ -221,7 +224,7 @@ that version and attaches the installer to it automatically. Details in
 
 ## Is it safe with anti-cheat?
 
-Redrix Mirror uses documented Windows APIs to capture: Desktop Duplication for monitors,
+UCMIROR uses documented Windows APIs to capture: Desktop Duplication for monitors,
 Windows Graphics Capture for windows, and Windows' own per-application audio loopback - the
 same one OBS's application audio capture uses. It never injects into a game, hooks it, or reads
 its memory. Nobody outside an anti-cheat vendor can promise how their software will behave, but
@@ -231,7 +234,7 @@ there is nothing here of the kind anti-cheat looks for.
 
 ## Credits and license
 
-Redrix Mirror is based on [**RitschyMirror**](https://github.com/RitschyRigz/ritschy-mirror)
+UCMIROR is based on [**RitschyMirror**](https://github.com/RitschyRigz/ritschy-mirror)
 by **RitschyRigz**, released under the MIT license. About a third of today's code is still
 theirs, and their copyright notice is kept in [LICENSE](LICENSE) as the license requires.
 

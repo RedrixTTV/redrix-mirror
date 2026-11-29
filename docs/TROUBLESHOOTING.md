@@ -48,7 +48,7 @@ target → Bit depth** if you've used an older one. The log warns you if it's st
 ### 5. Let the capture limit work (Windows 11 24H2 or later)
 
 By default, Windows hands the mirror every frame the game draws - 150 or 240 a second - while
-the mirror only shows 60. On Windows 11 24H2 and later, Redrix Mirror tells Windows to send at
+the mirror only shows 60. On Windows 11 24H2 and later, UCMIROR tells Windows to send at
 most twice the output rate, so most of those frames are never copied off the game's GPU at all.
 Look for **"Capture throttled"** in the log to confirm.
 
@@ -85,14 +85,14 @@ the capture limit, the number of frames copied off the game's GPU too.
 
 Windows has to touch each frame on the game's GPU to hand it over, so capturing always costs
 something there. The only way around it would be hooking into the game itself, which is exactly
-what anti-cheat looks for, so Redrix Mirror doesn't.
+what anti-cheat looks for, so UCMIROR doesn't.
 
 ---
 
 ## Reading the log
 
 **About → Open the log**, or **Open log** in the tray menu. It's
-`%LOCALAPPDATA%\RedrixMirror\mirror.log`. Each session starts with what was found and chosen.
+`%LOCALAPPDATA%\UCMIROR\mirror.log`. Each session starts with what was found and chosen.
 Lines worth knowing:
 
 | Log line | Meaning |
@@ -214,6 +214,6 @@ software behaves, but there's nothing here of the kind anti-cheat looks for.
 ## Resetting everything
 
 1. **Exit** from the tray menu.
-2. Delete `%LOCALAPPDATA%\RedrixMirror\mirror_config.json` (and `app_settings.json`, to reset
+2. Delete `%LOCALAPPDATA%\UCMIROR\mirror_config.json` (and `app_settings.json`, to reset
    start-up options too).
-3. Start Redrix Mirror again. It starts with the defaults.
+3. Start UCMIROR again. It starts with the defaults.

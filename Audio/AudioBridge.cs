@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using static RedrixMirror.Wasapi;
+using static UCMIROR.Wasapi;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>One audio endpoint the mirror can play to.</summary>
 public sealed class AudioEndpointInfo

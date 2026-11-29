@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Palette, fonts and the few native calls that make WinForms look like Windows 11, in the shape

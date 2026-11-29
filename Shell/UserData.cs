@@ -1,4 +1,4 @@
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Where the settings live. Not next to the executable, which is where they used to live and
@@ -6,7 +6,7 @@ namespace RedrixMirror;
 /// folder, so the old settings stayed behind with the old build. They now live in the user's
 /// profile, outside anything an installer replaces, and survive updates and reinstalls.
 ///
-/// %LOCALAPPDATA%\RedrixMirror rather than %APPDATA%: these are machine-specific settings -
+/// %LOCALAPPDATA%\UCMIROR rather than %APPDATA%: these are machine-specific settings -
 /// which monitor, which GPU, which cores - and following a roaming profile onto another PC
 /// would carry over answers that are wrong there.
 /// </summary>
@@ -27,13 +27,49 @@ internal static class UserData
             string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!string.IsNullOrWhiteSpace(root))
             {
-                string dir = Path.Combine(root, "RedrixMirror");
+                string dir = Path.Combine(root, "UCMIROR");
                 Directory.CreateDirectory(dir);
                 return dir;
             }
         }
         catch { /* fall through */ }
         return AppContext.BaseDirectory;
+    }
+
+    /// <summary>
+    /// First run after the rename from Redrix Mirror: copy its settings from
+    /// %LOCALAPPDATA%\RedrixMirror, and carry "start at sign-in" over to the new name and
+    /// executable. Copy, never move, and never overwrite: the old folder is left as it was.
+    /// </summary>
+    public static void MigrateFromRedrixMirror()
+    {
+        try
+        {
+            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string old = Path.Combine(root, "RedrixMirror");
+            if (Directory.Exists(old) && !string.Equals(Path.GetFullPath(old), Path.GetFullPath(Dir),
+                                                        StringComparison.OrdinalIgnoreCase))
+                foreach (var name in new[] { "mirror_config.json", "app_settings.json" })
+                {
+                    string from = Path.Combine(old, name);
+                    string to = Path.Combine(Dir, name);
+                    if (File.Exists(from) && !File.Exists(to)) File.Copy(from, to);
+                }
+        }
+        catch { /* defaults instead - not worth failing a launch over */ }
+
+        try
+        {
+            const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (k?.GetValue("RedrixMirror") != null)
+            {
+                if (k.GetValue("UCMIROR") == null)
+                    k.SetValue("UCMIROR", $"\"{Environment.ProcessPath}\"");
+                k.DeleteValue("RedrixMirror", throwOnMissingValue: false);
+            }
+        }
+        catch { }
     }
 
     /// <summary>

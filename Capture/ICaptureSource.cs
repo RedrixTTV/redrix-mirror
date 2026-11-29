@@ -1,6 +1,6 @@
 using Vortice.Direct3D11;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// Common interface for a picture source that the <see cref="Renderer"/> mirrors, regardless

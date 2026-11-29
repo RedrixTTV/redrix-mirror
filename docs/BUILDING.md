@@ -30,8 +30,8 @@ The finished app is self-contained: the PCs you run it on don't need .NET instal
 
 Double-click **`build.bat`**. It creates:
 
-- `publish\RedrixMirror.exe` - the app, self-contained, so the PC doesn't need .NET installed.
-- `dist\RedrixMirror-Setup-x.y.z.exe` - the installer.
+- `dist\UCMIROR-x.y.z.exe` - the app, self-contained, so the PC doesn't need .NET installed.
+- `dist\UCMIROR-x.y.z-Setup.exe` - the installer.
 
 If Inno Setup isn't installed, it builds the app only and tells you how to get the installer too.
 
@@ -41,13 +41,13 @@ The version is the `set VERSION=` line at the top of `build.bat`. It's stamped i
 Behind the scenes it runs:
 
 ```
-dotnet publish RedrixMirror.csproj -c Release -r win-x64 --self-contained true ^
+dotnet publish UCMIROR.csproj -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true ^
   -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:Version=%VERSION% -o publish
-ISCC /Q /DAppVersion=%VERSION% installer\RedrixMirror.iss
+ISCC /Q /DAppVersion=%VERSION% installer\UCMIROR.iss
 ```
 
-> `build.bat` and `installer\RedrixMirror.iss` are kept ASCII-only and checked out with Windows
+> `build.bat` and `installer\UCMIROR.iss` are kept ASCII-only and checked out with Windows
 > line endings (see `.gitattributes`): `cmd.exe` misreads a batch file with Unix line endings, and
 > a stray non-ASCII character can break parsing somewhere that looks perfectly fine.
 
@@ -55,29 +55,30 @@ ISCC /Q /DAppVersion=%VERSION% installer\RedrixMirror.iss
 
 ## What the installer does
 
-The installer is Inno Setup (`installer\RedrixMirror.iss`).
+The installer is Inno Setup (`installer\UCMIROR.iss`).
 
 **First install**
-- Asks whether to install **for all users** (needs admin, goes to `C:\Program Files\Redrix Mirror`)
+- Asks whether to install **for all users** (needs admin, goes to `C:\Program Files\UCMIROR`)
   or **just for you** (no admin, goes to your user's programs folder).
 - Lets you choose the folder, and whether to have a **desktop shortcut**, a **Start menu shortcut**
   and **start at sign-in**.
-- Installs `RedrixMirror.exe`, and a starting `mirror_config.json` beside it. The app copies that
-  into `%LOCALAPPDATA%\RedrixMirror` the first time it starts, if you have no settings there yet.
-- Adds Redrix Mirror to Windows' Installed apps, with an uninstaller.
+- Installs `UCMIROR.exe`, and a starting `mirror_config.json` beside it. The app copies that
+  into `%LOCALAPPDATA%\UCMIROR` the first time it starts, if you have no settings there yet.
+- Adds UCMIROR to Windows' Installed apps, with an uninstaller.
 
 **Updating**
 - Run a newer installer on a PC that already has the app. Its fixed `AppGuid` finds the existing
   install and **updates it in place**: same folder, same shortcuts and options, those pages skipped.
 - If the app is running, setup closes it first and reopens it afterwards.
-- Your settings live in `%LOCALAPPDATA%\RedrixMirror`, not in the program folder, so they're kept.
+- Your settings live in `%LOCALAPPDATA%\UCMIROR`, not in the program folder, so they're kept.
 - Running the same version again asks whether to reinstall it.
-- **Coming from v1.21.0 or earlier**, which installed per-user into `%LOCALAPPDATA%\Programs`,
-  setup removes that old copy, so only one Redrix Mirror is ever installed. Your settings are kept,
-  and if the old copy started at sign-in, the new one does too.
+- **Coming from Redrix Mirror** (the name up to v1.23.0, in Program Files or, up to v1.21.0,
+  per-user in `%LOCALAPPDATA%\Programs`): setup closes it and runs its uninstallers silently, so
+  only UCMIROR is left. On first start the app copies the settings from
+  `%LOCALAPPDATA%\RedrixMirror` (never overwriting), and moves start-at-sign-in to the new name.
 
 **Start at sign-in**
-- The installer's option and the app's own *Start Redrix Mirror when I sign in* setting write the
+- The installer's option and the app's own *Start UCMIROR when I sign in* setting write the
   same Windows entry, so they stay in step. The installer's checkbox always shows what is actually
   set right now.
 
@@ -85,7 +86,7 @@ The installer is Inno Setup (`installer\RedrixMirror.iss`).
 - Removes the program, its shortcuts and the start-at-sign-in entry, then asks whether to delete
   your settings and log too (no is the default).
 
-Don't change the `AppGuid` in `installer\RedrixMirror.iss`. It's how setup recognises an existing
+Don't change the `AppGuid` in `installer\UCMIROR.iss`. It's how setup recognises an existing
 install.
 
 ---
@@ -106,18 +107,18 @@ GitHub-hosted Windows machine:
 
 ## Making a release
 
-1. **Set the version** in `build.bat` (`set VERSION=1.2.3`) and in `RedrixMirror.csproj`
+1. **Set the version** in `build.bat` (`set VERSION=1.2.3`) and in `UCMIROR.csproj`
    (`<Version>1.2.3</Version>`).
 2. **Add a section to the top of `CHANGELOG.md`** starting `## v1.2.3 - ...`. It becomes the
    release notes.
 3. **Commit and push to `main`**, and wait for the build to go green.
 4. **On GitHub, open Releases → Draft a new release:**
    - **Choose a tag** → type `v1.2.3` → *Create new tag on publish*, target `main`.
-   - Title: `Redrix Mirror 1.2.3`.
+   - Title: `UCMIROR 1.2.3`.
    - Leave the description empty to have it filled in from the changelog, or write your own.
    - **Publish release.**
-5. The workflow builds that version and attaches **`RedrixMirror-Setup-1.2.3.exe`** and
-   **`RedrixMirror.exe`** to the release, a few minutes later. It **refuses** if the tag doesn't
+5. The workflow builds that version and attaches **`UCMIROR-1.2.3-Setup.exe`** and
+   **`UCMIROR-1.2.3.exe`** (portable) to the release, a few minutes later. It **refuses** if the tag doesn't
    match `build.bat`'s version, or if the project file disagrees: the in-app update check compares
    the release tag with the version the app reports, so a mismatch would offer people the same
    release forever. If that happens, delete the release and its tag, fix the version, and publish

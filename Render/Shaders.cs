@@ -1,4 +1,4 @@
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// HLSL source, compiled at runtime via D3DCompiler. The vertex shader draws a

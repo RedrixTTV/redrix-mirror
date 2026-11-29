@@ -1,4 +1,4 @@
-# Redrix Mirror — Architecture & Reference
+# UCMIROR — Architecture & Reference
 
 Internal/technical documentation. For the user-facing overview see the main
 [README](../README.md).
@@ -338,7 +338,7 @@ auto-sizing containers collapsed to height 0, which is why the original window w
 
 ## Where the settings live
 
-`%LOCALAPPDATA%\RedrixMirror\` holds `mirror_config.json`, `app_settings.json` and
+`%LOCALAPPDATA%\UCMIROR\` holds `mirror_config.json`, `app_settings.json` and
 `mirror.log`. Before v1.13.0 they sat beside the executable, which meant every update started
 from defaults - each version installs into its own folder and the old settings stayed with the
 old build. On first run anything found beside the executable is copied forward once, never
@@ -567,27 +567,27 @@ so starting, stopping and recovering cost no fade frames in `dwm.exe` and show n
 
 ## Log
 
-`mirror.log` in `%LOCALAPPDATA%\RedrixMirror\` lists every output at render start (index, name, resolution,
+`mirror.log` in `%LOCALAPPDATA%\UCMIROR\` lists every output at render start (index, name, resolution,
 color space, adapter) — the basis for display selection and HDR detection.
 
 ## Packaging
 
 Laid out the way Creative Stage Arc is: one project folder, code grouped by area (`Audio/`,
 `Capture/`, `Render/`, `Shell/`, `UI/`), `Assets/`, `installer/`, and `build.bat` at the root.
-Namespaces were left as they were (`RedrixMirror`), so moving the files changed no code.
+Namespaces were left as they were, so moving the files changed no code. (In v1.24.0 the namespace, like everything else, was renamed from `RedrixMirror` to `UCMIROR`.)
 
 - `build.bat` - one straight run: `dotnet publish` self-contained single-file (win-x64) to
-  `publish\`, then Inno Setup to `dist\RedrixMirror-Setup-x.y.z.exe`. `set VERSION=` at the top
+  `publish\`, then Inno Setup to `dist\UCMIROR-x.y.z-Setup.exe`. `set VERSION=` at the top
   is stamped into both. Without Inno Setup it builds the app only and says how to get the rest.
   It skips its closing pause when `CI` is set, as it is on GitHub's build machines.
-- `installer/RedrixMirror.iss` - Program Files install (all users, or just me without admin), a
+- `installer/UCMIROR.iss` - Program Files install (all users, or just me without admin), a
   fixed `AppGuid` so each version updates the last in place, `AppMutex` +
   `CloseApplications=force` to close the running app and reopen it after an update. Start at
-  sign-in is the same `HKCU\...\Run\RedrixMirror` value the app's own setting writes; the
+  sign-in is the same `HKCU\...\Run\UCMIROR` value the app's own setting writes; the
   installer's checkbox is set from that value, not from the last install's choice. It removes the
   per-user install of v1.21.0 and earlier (its own `AppGuid`) before installing, and puts back a
   start-at-sign-in entry that copy had. The uninstaller removes the Run value and asks before
-  deleting `%LOCALAPPDATA%\RedrixMirror`.
+  deleting `%LOCALAPPDATA%\UCMIROR`.
 - `installer/default_config/mirror_config.json` - the starting config the installer places beside
   the exe (`onlyifdoesntexist`), which `UserData.MigrateFromAppFolder` copies into the settings
   folder on first run.

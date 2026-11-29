@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers setting Redrix Mirror up for a capture card, then every page of the settings
+This guide covers setting UCMIROR (Universal Capture Mirror, formerly Redrix Mirror) up for a capture card, then every page of the settings
 window in order. For problems and performance tuning, see
 [Performance and troubleshooting](TROUBLESHOOTING.md).
 
@@ -27,13 +27,13 @@ window in order. For problems and performance tuning, see
 ┌───────────────────────────────────────┐   HDMI    ┌──────────────────────┐
 │ Game ──► your monitor                 │  video +  │ Capture card (USB)   │
 │   │                                   │   audio   │   ──► OBS / Discord  │
-│   └─► Redrix Mirror ──► capture card ─┼──────────►│        ──► stream    │
+│   └─► UCMIROR ──► capture card ─┼──────────►│        ──► stream    │
 │        (tone map, fit,    "monitor"   │           └──────────────────────┘
 │         game audio)                   │
 └───────────────────────────────────────┘
 ```
 
-On the gaming PC, the capture card's HDMI input appears as an extra monitor. Redrix Mirror draws
+On the gaming PC, the capture card's HDMI input appears as an extra monitor. UCMIROR draws
 a cleaned-up copy of your game onto that monitor, full screen, and optionally plays the game's
 audio to it as well. The streaming PC then sees exactly that picture and sound.
 
@@ -86,7 +86,7 @@ See [Audio](#audio). In short: turn on forwarding, pick the game, choose the cap
 
 ### 6. Make it automatic (optional)
 
-On **About**, turn on **Start Redrix Mirror when I sign in** and **Start mirroring automatically
+On **About**, turn on **Start UCMIROR when I sign in** and **Start mirroring automatically
 when the app launches**. After that it's running whenever the PC is.
 
 ---
@@ -116,7 +116,7 @@ when the app launches**. After that it's running whenever the PC is.
   is open it reopens on the same page, so it shows the change. The menu is drawn in Creative
   Stage Arc's dark style.
 
-The app also appears in the Start menu as **Redrix Mirror** and **Redrix Mirror Settings** (the
+The app also appears in the Start menu as **UCMIROR** and **UCMIROR Settings** (the
 second opens straight into the settings window).
 
 ---
@@ -263,7 +263,7 @@ speakers as usual.
 
 This is different from Windows' **"Listen to this device"**. Listen can only forward an
 *input*, so the audio has to leave your PC through a DAC and come back in, and the card gets
-your DAC's processed output. Redrix Mirror takes the application's audio from inside Windows,
+your DAC's processed output. UCMIROR takes the application's audio from inside Windows,
 before any hardware, so the card gets the exact samples the game produced.
 
 **Audio forwarding**
@@ -293,7 +293,7 @@ Audio problems are written to the log and never interrupt the picture.
 | Setting | What it does |
 |---|---|
 | Check for updates | Asks GitHub whether a newer release exists, and offers to open it. Never installs anything by itself. |
-| Start Redrix Mirror when I sign in | Starts the app in the tray at sign-in. |
+| Start UCMIROR when I sign in | Starts the app in the tray at sign-in. |
 | Start mirroring automatically when the app launches | Begins mirroring as soon as the app starts, with your saved settings. |
 | Open the log | Opens `mirror.log` - the first place to look when something isn't right. |
 
@@ -312,7 +312,7 @@ Audio problems are written to the log and never interrupt the picture.
 
 ## Where your settings and the log are kept
 
-Everything is in **`%LOCALAPPDATA%\RedrixMirror\`** (paste that into Explorer's address bar):
+Everything is in **`%LOCALAPPDATA%\UCMIROR\`** (paste that into Explorer's address bar):
 
 | File | Contents |
 |---|---|

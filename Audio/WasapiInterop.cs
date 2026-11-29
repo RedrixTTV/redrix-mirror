@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// The WASAPI surface the audio bridge needs, and nothing else.

@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>
 /// The handful of controls WinForms does not provide in a Windows 11 look: a rounded card, a

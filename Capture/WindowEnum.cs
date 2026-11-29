@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>A capturable top-level window (for the Settings window picker).</summary>
 public sealed class WindowInfo
@@ -111,7 +111,7 @@ public static class WindowEnum
         title = sb.ToString().Trim();
         if (title.Length == 0) return false;
 
-        // Work out the process; exclude our own (RedrixMirror).
+        // Work out the process; exclude our own (UCMIROR).
         GetWindowThreadProcessId(hWnd, out uint wpid);
         if (wpid == 0 || wpid == ownPid) return false;
         pid = (int)wpid;

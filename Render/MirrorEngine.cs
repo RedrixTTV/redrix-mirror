@@ -5,7 +5,7 @@ using Vortice.DXGI;
 using static Vortice.Direct3D11.D3D11;
 using static Vortice.DXGI.DXGI;
 
-namespace RedrixMirror;
+namespace UCMIROR;
 
 /// <summary>One enumerated display (for the GUI drop-downs).</summary>
 public sealed class DisplayInfo
@@ -559,7 +559,7 @@ public sealed class MirrorEngine
 
         ApplyGpuPreference(cfg);
 
-        Log("Redrix Mirror render started.");
+        Log("UCMIROR render started.");
 
         var factory = CreateDXGIFactory2<IDXGIFactory2>(false);
 
@@ -762,7 +762,7 @@ public sealed class MirrorEngine
         bool exactSize = outW == winW && outH == winH;
 
         Log("Step: creating window...");
-        var window = new Win32Window("RedrixMirror", x, y, winW, winH);
+        var window = new Win32Window("UCMIROR", x, y, winW, winH);
         Log("Step: creating renderer/swap chain...");
         var renderer = new Renderer(factory, device, context, window.Hwnd, outW, outH,
                                     cfg.OutputBitDepth, exactSize);
