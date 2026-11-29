@@ -51,12 +51,13 @@ public sealed class TrayContext : ApplicationContext
         _ = _marshal.Handle;  // forces handle creation for cross-thread BeginInvoke
 
         _toggleItem = new ToolStripMenuItem("Start mirroring", null, (_, _) => ToggleMirror());
-        var menu = new ContextMenuStrip();
+        var menu = TrayMenu.Create();   // Stage ARC's menu look; the items are unchanged
         menu.Items.Add(_toggleItem);
         menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => OpenSettings()));
         menu.Items.Add(new ToolStripMenuItem("Open log", null, (_, _) => OpenLog()));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => Quit()));
+        TrayMenu.StyleItems(menu);
 
         _tray = new NotifyIcon
         {

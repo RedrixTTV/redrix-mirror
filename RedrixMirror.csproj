@@ -19,8 +19,8 @@
     <SelfContained>false</SelfContained>
     <AssemblyName>RedrixMirror</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>assets\app.ico</ApplicationIcon>
-    <Version>1.21.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.22.0</Version>
     <Product>Redrix Mirror</Product>
     <Company>Redrix</Company>
     <Description>Screen Mirror Tool for capture cards (HDR-to-SDR tonemapping)</Description>
@@ -33,7 +33,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="mirror_config.json">
+    <None Update="Assets\mirror_config.json">
+      <!-- Kept in Assets\ in the source, but lands next to the exe in the build output, as before. -->
+      <Link>mirror_config.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -42,16 +44,16 @@
     <!-- Icons for the tray and the window (fixed LogicalName so AppIcon.Load finds them).
          app.ico = the base icon (window); the other three are the same artwork in the
          colour of each mirroring state, for the tray. -->
-    <EmbeddedResource Include="assets\app.ico">
+    <EmbeddedResource Include="Assets\app.ico">
       <LogicalName>app.ico</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="assets\app_run.ico">
+    <EmbeddedResource Include="Assets\app_run.ico">
       <LogicalName>app_run.ico</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="assets\app_warn.ico">
+    <EmbeddedResource Include="Assets\app_warn.ico">
       <LogicalName>app_warn.ico</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="assets\app_idle.ico">
+    <EmbeddedResource Include="Assets\app_idle.ico">
       <LogicalName>app_idle.ico</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

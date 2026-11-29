@@ -1,5 +1,47 @@
 # Changelog
 
+## v1.22.0 - Creative Stage Arc's shape, installer and layout
+
+A restructure and a new look. **Nothing about what Redrix Mirror does has changed**: every page,
+setting, toggle and button is the same, wired the same way. Of the 25 source files, the 20 that
+hold the mirroring, capture, audio, settings and update code are byte-for-byte identical to v1.21.0;
+only the window, its controls, the theme and the tray menu were touched.
+
+### A new look
+- **The settings window takes Creative Stage Arc's shape**: a sidebar with the app badge, the
+  pages and the mirroring status at its foot; a large page heading with a one-line description;
+  rounded cards; and Stage ARC's toggles, sliders, buttons and navigation.
+  - The Start / Stop mirroring, Restart render and Close buttons now sit at the top right of every
+    page.
+  - The status moved to the foot of the sidebar, with a dot that matches the tray icon.
+  - Same pages, same names, same settings.
+- **It follows your Windows theme.** Light or dark to match Windows, in your Windows accent colour
+  rather than a fixed one, with the title bar to match. Before, it was always dark.
+- **The tray menu is drawn like Stage ARC's**: rounded, with hover highlights, thin separators and
+  Windows 11 corners, in dark or light to match Windows. Same items.
+- **New icon**: a white wireframe TV on a red badge, in the style of Stage ARC's. The tray icon is
+  the same badge, green while mirroring, orange while starting and red when stopped.
+
+### Installs to Program Files, and updates in place
+- **`build.bat` works like Stage ARC's**: double-click it and it builds the app into `publish\`
+  and the installer into `dist\RedrixMirror-Setup-x.y.z.exe`. The version is set at its top.
+  `publish.ps1`, `install.ps1` and `installer\build_installer.ps1` are gone.
+- **The installer installs to Program Files** - or, if you choose "just me", without admin - and
+  runs the app from there.
+- **Each new installer updates the existing install in place**: same folder, shortcuts and
+  options, closing the app first and reopening it afterwards.
+- **Start at sign-in** in the installer and in the app's settings are the same switch, and the
+  installer shows what is actually set.
+- **Uninstalling** asks whether to delete your settings too.
+- **Upgrading from v1.21.0 or earlier**, the installer removes the old per-user copy in
+  `%LOCALAPPDATA%\Programs`, keeping your settings and your start-at-sign-in choice.
+- The installer is now named `RedrixMirror-Setup-x.y.z.exe`.
+
+### Layout
+- **The code is grouped by area**, as in Stage ARC: `Audio/`, `Capture/`, `Render/`, `Shell/`,
+  `UI/`, `Assets/` and `installer/`, with `build.bat` at the root. Files were moved, not changed:
+  their history follows them.
+
 ## v1.21.0 - one borderless output, with the mouse block as its own switch
 
 ### Borderless and the mouse block, merged

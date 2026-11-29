@@ -2,8 +2,7 @@
 # published on GitHub (Releases -> Draft a new release, tag v1.2.3), it builds that version and
 # attaches the installer and the portable exe to the release.
 #
-# The build runs the same scripts as build.bat (installer\build_installer.ps1, which calls
-# publish.ps1), so a green build here means build.bat works too.
+# The build runs build.bat itself, so a green build here means build.bat works too.
 name: Build
 
 on:
@@ -29,18 +28,19 @@ jobs:
           dotnet-version: "9.0.x"
 
       # A release must carry the version the app reports, or the in-app update check would
-      # keep offering the same release. Both places the version lives are checked.
+      # keep offering the same release. build.bat's VERSION is what the build stamps into the
+      # app and the installer; the project file's <Version> must agree for IDE builds.
       - name: Check the tag matches the version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          $bat  = (Select-String -Path build.bat -Pattern '^set VERSION=(.+)$').Matches[0].Groups[1].Value.Trim()
           $proj = (Select-String -Path RedrixMirror.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
-          $iss  = (Select-String -Path installer\RedrixMirror.iss -Pattern '#define MyAppVersion "([^"]+)"').Matches[0].Groups[1].Value
-          if ("v$proj" -ne $env:TAG) { throw "Tag $env:TAG does not match <Version>$proj</Version> in RedrixMirror.csproj" }
-          if ($iss -ne $proj) { throw "installer\RedrixMirror.iss has version $iss, the project has $proj" }
-          Write-Host "Version $proj matches tag $env:TAG"
+          if ("v$bat" -ne $env:TAG) { throw "Tag $env:TAG does not match 'set VERSION=$bat' in build.bat" }
+          if ($proj -ne $bat) { throw "RedrixMirror.csproj has <Version>$proj</Version>, build.bat has $bat" }
+          Write-Host "Version $bat matches tag $env:TAG"
 
       - name: Install Inno Setup if missing
         shell: pwsh
@@ -50,15 +50,15 @@ jobs:
           }
 
       - name: Build
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\build_installer.ps1
+        shell: cmd
+        run: build.bat
 
       - uses: actions/upload-artifact@v4
         with:
           name: redrix-mirror
           path: |
             publish/RedrixMirror.exe
-            installer/out/Redrix-Mirror-Setup-*.exe
+            dist/RedrixMirror-Setup-*.exe
           if-no-files-found: error
 
   attach:
@@ -86,7 +86,7 @@ jobs:
         run: |
           ver="${TAG#v}"
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            dist/publish/RedrixMirror.exe dist/installer/out/Redrix-Mirror-Setup-*.exe
+            dist/publish/RedrixMirror.exe dist/dist/RedrixMirror-Setup-*.exe
           if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
             awk -v head="## v${ver} " 'index($0, head) == 1 { f = 1; next } f && /^## v/ { exit } f { print }' \
               CHANGELOG.md > notes.md
@@ -94,7 +94,7 @@ jobs:
             {
               echo
               echo "---"
-              echo "**Install:** download \`Redrix-Mirror-Setup-${ver}.exe\` and run it (per-user, no admin)."
+              echo "**Install or update:** download \`RedrixMirror-Setup-${ver}.exe\` and run it. It installs to Program Files and updates an existing install in place."
               echo "**Portable:** \`RedrixMirror.exe\` runs on its own, no installer needed."
               echo "Your settings in \`%LOCALAPPDATA%\\RedrixMirror\` are kept when you update."
             } >> notes.md

@@ -50,8 +50,9 @@ the game as little as possible.
   <img src="docs/ui-mockup.png" width="720" alt="Redrix Mirror settings window">
 </p>
 <p align="center">
-  <sub>A mockup of the settings window, drawn from the palette and layout the code uses. Fonts
-  and the accent colour come from your Windows settings, so the real window differs a little.</sub>
+  <sub>The settings window, laid out from the exact positions, sizes and colours in the code. It
+  follows your Windows light or dark mode and accent colour, and uses Segoe UI, so yours will
+  differ a little.</sub>
 </p>
 
 ---
@@ -87,6 +88,9 @@ the game as little as possible.
 **Everyday**
 - **System tray app** with a coloured icon: red when stopped, orange while starting, green while
   mirroring. Optional start at sign-in and automatic mirroring on launch.
+- **Looks at home on Windows 11**: follows your light or dark mode and accent colour.
+- **Installs to Program Files** and **updates in place**: each new installer finds the existing
+  install, closes the app, updates it and reopens it.
 - **Settings survive updates**, kept in your user profile rather than next to the program.
 - **Keeps the PC awake** while mirroring, so the capture card can't drop out mid-stream.
 - **No network listener**: it opens no ports. The only network request is an optional check
@@ -119,11 +123,12 @@ works as normal.
 ## Install
 
 1. Go to the [**latest release**](https://github.com/RedrixTTV/redrix-mirror/releases/latest)
-   and download **`Redrix-Mirror-Setup-x.y.z.exe`**.
-2. Run it. It installs **for your user only, with no admin prompt**, into
-   `%LOCALAPPDATA%\Programs\RedrixMirror`.
-3. Choose whether you want a desktop icon and to start it when you sign in, then finish. The
-   app starts in your system tray.
+   and download **`RedrixMirror-Setup-x.y.z.exe`**.
+2. Run it, and choose whether to install **for all users** (into `C:\Program Files\Redrix Mirror`,
+   with an admin prompt) or **just for you** (no admin).
+3. Choose the folder if you like, whether you want **desktop** and **Start menu** shortcuts, and
+   whether it should **start when you sign in**. Then finish - the app starts in your system tray,
+   running `RedrixMirror.exe` from the folder it was installed to.
 
 > **Windows SmartScreen:** the installer isn't code-signed, so Windows may show *"Windows
 > protected your PC"*. Click **More info → Run anyway**.
@@ -159,8 +164,14 @@ The [**User guide**](docs/USER_GUIDE.md) walks through every page and setting.
 
 ## Updating
 
-Download and run the newer installer; it installs over the top. **Your settings are kept** -
-they live in `%LOCALAPPDATA%\RedrixMirror`, not in the program folder.
+Download and run the newer installer. It **finds your existing install and updates it in place**
+- same folder, same shortcuts, same startup option - closing Redrix Mirror first if it's running
+and reopening it afterwards. **Your settings are kept**: they live in
+`%LOCALAPPDATA%\RedrixMirror`, not in the program folder.
+
+Coming from **v1.21.0 or earlier**, which installed per-user into `%LOCALAPPDATA%\Programs`, the
+new installer removes that old copy for you, so only one Redrix Mirror is ever installed. Your
+settings are kept, and if it started at sign-in, it still does.
 
 To see whether there's a newer version: **Settings → About → Check for updates**. The app also
 checks quietly once at startup. It only ever tells you; it never downloads or installs anything
@@ -168,9 +179,9 @@ by itself.
 
 ## Uninstalling
 
-*Settings → Apps → Installed apps → Redrix Mirror → Uninstall.* This removes the program but
-**keeps your settings**, so a reinstall picks up where you left off. To remove those too, delete
-the `%LOCALAPPDATA%\RedrixMirror` folder.
+*Settings → Apps → Installed apps → Redrix Mirror → Uninstall.* This removes the program, its
+shortcuts and the start-at-sign-in entry, then asks whether to **delete your settings too**. Say
+no (the default) and a reinstall picks up where you left off.
 
 ---
 
@@ -189,13 +200,17 @@ the `%LOCALAPPDATA%\RedrixMirror` folder.
 
 ## Building from source
 
-You need the **.NET 9 SDK**, and **[Inno Setup 6](https://jrsoftware.org/isinfo.php)** for the
-installer. Then double-click `build.bat` and choose from its menu, or from a console:
+On Windows, install the build tools once:
 
-```bat
-build.bat             :: self-contained publish\RedrixMirror.exe
-build.bat installer   :: app + installer -> installer\out\Redrix-Mirror-Setup-x.y.z.exe
 ```
+winget install Microsoft.DotNet.SDK.9
+winget install JRSoftware.InnoSetup
+```
+
+Then double-click **`build.bat`**. It creates:
+
+- `publish\RedrixMirror.exe` - the app, self-contained, so the PC doesn't need .NET installed.
+- `dist\RedrixMirror-Setup-x.y.z.exe` - the installer.
 
 Every push is also built on GitHub's Windows machines, and publishing a release on GitHub builds
 that version and attaches the installer to it automatically. Details in

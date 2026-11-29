@@ -12,20 +12,23 @@ namespace RedrixMirror;
 ///
 /// Layout is deliberately MANUAL (explicit Location/Size inside a scrolling page), because
 /// nested auto-sizing containers (FlowLayout -> GroupBox -> TableLayout) collapsed to height 0.
-/// The structure is a Windows 11 settings window: a navigation rail on the left, one scrolling
-/// page per section, each page a stack of cards, and an action bar along the bottom.
+/// The shape is Creative Stage Arc's: a sidebar with the app badge, the pages and the mirroring
+/// status at its foot; a page heading with a one-line description and the mirror's buttons; and
+/// each page a stack of rounded cards.
 ///
-/// Dark mode is painted, not themed: see Theme.cs and Controls.cs. TrackBar and CheckBox are
-/// replaced by Slider and ToggleSwitch because the stock controls cannot be made dark.
+/// The look is painted, not themed: see Theme.cs and Controls.cs. It follows the Windows
+/// light/dark setting and accent colour. TrackBar and CheckBox are replaced by Slider and
+/// ToggleSwitch because the stock controls cannot be made to match.
 /// </summary>
 public sealed class SettingsForm : Form
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValue = "RedrixMirror";          // must match the installer's [Registry] value name
 
-    // Layout metrics
-    private const int RailW = 210, PageMargin = 24, CardW = 640, CardPad = 15;
-    private const int LabelW = 200, CtlX = 15 + 200 + 16;    // CardPad + LabelW + gap
+    // Layout metrics (Stage ARC: 248 px sidebar, 28/36 px page padding, 20 px card padding)
+    private const int RailW = 248, PageMargin = 36, CardW = 720, CardPad = 20;
+    private const int LabelW = 220, CtlX = 20 + 220 + 16;    // CardPad + LabelW + gap
+    private const int HeadH = 108;
 
     private readonly MirrorEngine _engine;
     private readonly string _appSettingsPath;
@@ -35,9 +38,13 @@ public sealed class SettingsForm : Form
 
     private readonly Panel _rail;
     private readonly Panel _host;
-    private readonly Panel _bar;
+    private readonly Panel _head;
+    private readonly Panel _pagesHost;
+    private readonly Label _title;
+    private readonly Label _desc;
     private readonly List<NavItem> _navItems = new();
     private readonly List<Panel> _navPages = new();
+    private readonly List<(string Title, string Desc)> _pageText = new();
     private readonly StatusPill _pill;
     private readonly FlatBtn _startStop;
     private readonly System.Windows.Forms.Timer _tick;
@@ -60,65 +67,86 @@ public sealed class SettingsForm : Form
     {
         _engine = engine; _appSettingsPath = appSettingsPath; _app = app;
         _cfg = MirrorConfig.Load(engine.ConfigPath);
-        Theme.Init();
+        Theme.Init();   // also re-reads the Windows light/dark setting and accent, every time
 
         Text = $"{AppInfo.Name} — Settings";
         Icon = AppIcon.Load(small: false);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         Font = Theme.Base;
-        ClientSize = new Size(1000, 700);
-        MinimumSize = new Size(900, 620);
+        ClientSize = new Size(1080, 760);
+        MinimumSize = new Size(980, 640);
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true;
         RestoreWindowState();
 
-        // Never taller than the work area, or the action bar ends up off-screen on a short display.
+        // Never taller than the work area, or the bottom of a page ends up off-screen on a short display.
         var wa = Screen.PrimaryScreen?.WorkingArea;
         if (wa is { } a && Height > a.Height - 16) Height = a.Height - 16;
 
-        _bar = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = Theme.Rail };
         _rail = new Panel { Dock = DockStyle.Left, Width = RailW, BackColor = Theme.Rail };
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Window };
+        _head = new Panel { Dock = DockStyle.Top, Height = HeadH, BackColor = Theme.Window };
+        _pagesHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Window };
+        // Fill first, edge-docked second: WinForms docks in reverse order, so the fill takes what
+        // the others leave.
+        _host.Controls.Add(_pagesHost);
+        _host.Controls.Add(_head);
         Controls.Add(_host);
-        Controls.Add(_bar);
         Controls.Add(_rail);
 
+        // -- Page heading: title and one-line description on the left, the mirror's buttons
+        //    on the right, lined up with the right edge of the cards below. --
+        _title = new Label
+        {
+            Font = Theme.PageTitle, ForeColor = Theme.Text, BackColor = Theme.Window,
+            AutoSize = false, Location = new Point(PageMargin, 24), Size = new Size(CardW, 40),
+            TextAlign = ContentAlignment.MiddleLeft,
+        };
+        _desc = new Label
+        {
+            Font = Theme.Base, ForeColor = Theme.TextDim, BackColor = Theme.Window,
+            AutoSize = false, Location = new Point(PageMargin, 66), Size = new Size(CardW, 22),
+            TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
+        };
+        _head.Controls.Add(_title);
+        _head.Controls.Add(_desc);
+
+        _startStop = new FlatBtn { Text = "Start mirroring", Weight = FlatBtn.Kind.Accent, Width = 140, Height = 32 };
+        _startStop.Click += (_, _) => { if (_engine.IsRunning) _engine.Stop(); else StartWithCheck(); UpdateStatus(); };
+        var restart = new FlatBtn { Text = "Restart render", Width = 126, Height = 32 };
+        restart.Click += (_, _) => { _engine.Stop(); StartWithCheck(); UpdateStatus(); };
+        var close = new FlatBtn { Text = "Close", Weight = FlatBtn.Kind.Subtle, Width = 80, Height = 32 };
+        close.Click += (_, _) => Close();
+        _head.Controls.AddRange(new Control[] { _startStop, restart, close });
+        foreach (var btn in new[] { _startStop, restart, close }) btn.BackColor = Theme.Window;
+
+        int right = PageMargin + CardW;
+        close.Location = new Point(right - close.Width, 28);
+        restart.Location = new Point(close.Left - 8 - restart.Width, 28);
+        _startStop.Location = new Point(restart.Left - 8 - _startStop.Width, 28);
+        _title.Width = _startStop.Left - PageMargin - 16;
+
+        // -- Sidebar: badge and name, the pages, and the status at the foot --
         _loading = true;
         BuildRailHeader();
-        AddPage("Source & target", "", BuildSourceTarget);
-        AddPage("Image", "", BuildImage);
-        AddPage("Sync & frames", "", BuildSync);
-        AddPage("GPU", "", BuildGpu);
-        AddPage("Crop", "", BuildCrop);
-        AddPage("Audio", "", BuildAudio);
-        AddPage("About", "", BuildAbout);
+        AddPage("Source & target", "", "What gets mirrored, where it goes, and how it is fitted.", BuildSourceTarget);
+        AddPage("Image", "", "Tone mapping and picture adjustments. Changes show straight away.", BuildImage);
+        AddPage("Sync & frames", "", "Frame rate, pacing, capture limits and threading.", BuildSync);
+        AddPage("GPU", "", "Which graphics adapter does the work, and how it shares the GPU.", BuildGpu);
+        AddPage("Crop", "", "The part of the source that layout mode crop_region shows.", BuildCrop);
+        AddPage("Audio", "", "Send an application's audio to the capture card.", BuildAudio);
+        AddPage("About", "", "Version, updates, startup and the log.", BuildAbout);
         _loading = false;
+
+        _pill = new StatusPill { Width = RailW - 24, Height = 64 };
+        _rail.Controls.Add(_pill);
+        void PlacePill() => _pill.Location = new Point(12, Math.Max(_railY + 8, _rail.ClientSize.Height - _pill.Height - 8));
+        _rail.Resize += (_, _) => PlacePill();
+        PlacePill();
+
         // Reopen on the page that was open last, not always the first one.
         ShowPage(Math.Clamp(_app.UiPage, 0, Math.Max(0, _navPages.Count - 1)));
-
-        // ── Action bar: status on the left, the things you press on the right ──
-        _pill = new StatusPill { Location = new Point(PageMargin, 16), Width = 320, Height = 28 };
-        _bar.Controls.Add(_pill);
-
-        _startStop = new FlatBtn { Text = "Start mirroring", Weight = FlatBtn.Kind.Accent, Width = 140, Height = 34 };
-        _startStop.Click += (_, _) => { if (_engine.IsRunning) _engine.Stop(); else StartWithCheck(); UpdateStatus(); };
-        var restart = new FlatBtn { Text = "Restart render", Width = 130, Height = 34 };
-        restart.Click += (_, _) => { _engine.Stop(); StartWithCheck(); UpdateStatus(); };
-        var close = new FlatBtn { Text = "Close", Weight = FlatBtn.Kind.Subtle, Width = 90, Height = 34 };
-        close.Click += (_, _) => Close();
-        _bar.Controls.AddRange(new Control[] { _startStop, restart, close });
-
-        void LayoutBar()
-        {
-            int right = _bar.ClientSize.Width - PageMargin;
-            close.Location = new Point(right - close.Width, 13);
-            restart.Location = new Point(close.Left - 10 - restart.Width, 13);
-            _startStop.Location = new Point(restart.Left - 10 - _startStop.Width, 13);
-            _pill.Width = Math.Max(120, _startStop.Left - PageMargin - 16);
-        }
-        _bar.Resize += (_, _) => LayoutBar();
-        LayoutBar();
 
         // The engine runs on its own thread, so the UI polls it rather than being pushed to.
         _tick = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -132,10 +160,10 @@ public sealed class SettingsForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        Theme.ApplyWindowChrome(this);        // dark title bar + rounded corners
-        // Scroll bars can only be darkened once the control has a window handle, which the
+        Theme.ApplyWindowChrome(this);        // title bar in the window's colours + rounded corners
+        // Scroll bars can only be themed once the control has a window handle, which the
         // pages do not have while the constructor is still building them.
-        foreach (var page in _navPages) Theme.DarkScrollBars(page);
+        foreach (var page in _navPages) Theme.ThemeScrollBars(page);
     }
 
     // ── Status ────────────────────────────────────────────────────────────
@@ -145,6 +173,7 @@ public sealed class SettingsForm : Form
         _startStop.Text = run ? "Stop mirroring" : "Start mirroring";
 
         string text;
+        StatusKind kind;
         if (run)
         {
             double fps = _engine.CurrentFps;
@@ -157,59 +186,61 @@ public sealed class SettingsForm : Form
             // turned on.
             string audio = _engine.AudioStatus;
             if (audio.Length > 0) text += " · audio " + audio;
+            // The dot tells the same story as the tray icon: green once frames are reaching
+            // the target, orange while mirroring is on but nothing has been presented yet.
+            kind = fps >= 1 ? StatusKind.Running : StatusKind.Starting;
         }
         else
         {
             text = string.IsNullOrEmpty(_engine.LastError) ? "Stopped" : "Stopped · " + _engine.LastError;
+            kind = string.IsNullOrEmpty(_engine.LastError) ? StatusKind.Stopped : StatusKind.Error;
         }
-        _pill.Set(run, text);
+        _pill.Set(kind, text);
     }
 
     // ── Navigation ────────────────────────────────────────────────────────
     private void BuildRailHeader()
     {
+        // Stage ARC's brand block: a 36 px badge, the name, and a dim line under it.
+        var mark = new BrandMark { Location = new Point(18, 20), BackColor = Theme.Rail };
         var brand = new Label
         {
             Text = AppInfo.Name, Font = Theme.Brand, ForeColor = Theme.Text, BackColor = Theme.Rail,
-            AutoSize = false, Location = new Point(18, 18), Size = new Size(RailW - 24, 24),
+            AutoSize = false, Location = new Point(66, 18), Size = new Size(RailW - 74, 22),
             TextAlign = ContentAlignment.MiddleLeft,
         };
         var ver = new Label
         {
-            Text = "v" + AppInfo.Version, Font = Theme.Small, ForeColor = Theme.TextFaint, BackColor = Theme.Rail,
-            AutoSize = false, Location = new Point(18, 42), Size = new Size(RailW - 24, 18),
+            Text = "Capture card mirror · v" + AppInfo.Version, Font = Theme.Small, ForeColor = Theme.TextFaint,
+            BackColor = Theme.Rail, AutoSize = false, Location = new Point(66, 40), Size = new Size(RailW - 74, 18),
             TextAlign = ContentAlignment.MiddleLeft,
         };
+        _rail.Controls.Add(mark);
         _rail.Controls.Add(brand);
         _rail.Controls.Add(ver);
-        _railY = 76;
+        _railY = 80;
     }
 
-    private void AddPage(string title, string glyph, Action build)
+    private void AddPage(string title, string glyph, string description, Action build)
     {
         var page = new Panel
         {
             Dock = DockStyle.Fill, BackColor = Theme.Window, AutoScroll = true, Visible = false,
         };
-        _host.Controls.Add(page);
+        _pagesHost.Controls.Add(page);
         _navPages.Add(page);
-
-        var heading = new Label
-        {
-            Text = title, Font = Theme.PageTitle, ForeColor = Theme.Text, BackColor = Theme.Window,
-            AutoSize = false, Location = new Point(PageMargin, 18), Size = new Size(CardW, 32),
-            TextAlign = ContentAlignment.MiddleLeft,
-        };
-        page.Controls.Add(heading);
+        _pageText.Add((title, description));
 
         _page = page;
-        _py = 64;
+        _py = 4;
         build();
+        // Room under the last card, so the page doesn't end hard against the window edge.
+        page.Controls.Add(new Panel { Location = new Point(PageMargin, _py), Size = new Size(1, 24), BackColor = Theme.Window });
 
         var item = new NavItem
         {
             Glyph = glyph, Label = title,
-            Location = new Point(0, _railY), Width = RailW, Height = 38,
+            Location = new Point(8, _railY), Width = RailW - 16, Height = 38,
         };
         int index = _navItems.Count;
         item.Click += (_, _) => ShowPage(index);
@@ -228,8 +259,10 @@ public sealed class SettingsForm : Form
         }
         if (index >= 0 && index < _navPages.Count)
         {
+            _title.Text = _pageText[index].Title;
+            _desc.Text = _pageText[index].Desc;
             _navPages[index].BringToFront();
-            Theme.DarkScrollBars(_navPages[index]);
+            Theme.ThemeScrollBars(_navPages[index]);
         }
     }
 
@@ -284,8 +317,8 @@ public sealed class SettingsForm : Form
 
     private void EndCard()
     {
-        _card.Height = _cy + 14;
-        _py += _card.Height + 14;
+        _card.Height = _cy + 18;
+        _py += _card.Height + 12;
     }
 
     private Label RowLabel(string text, int y)
@@ -293,7 +326,7 @@ public sealed class SettingsForm : Form
         var l = new Label
         {
             Text = text, Font = Theme.Base, ForeColor = Theme.Text, BackColor = Theme.Card,
-            AutoSize = false, Location = new Point(CardPad, y + 4), Size = new Size(LabelW, 20),
+            AutoSize = false, Location = new Point(CardPad, y + 5), Size = new Size(LabelW, 20),
             TextAlign = ContentAlignment.MiddleLeft,
         };
         _card.Controls.Add(l);
@@ -396,7 +429,7 @@ public sealed class SettingsForm : Form
         var b = new FlatBtn
         {
             Text = "↻", Weight = FlatBtn.Kind.Standard,
-            Location = new Point(after.Right + 8, after.Top - 1), Width = 32, Height = 25,
+            Location = new Point(after.Right + 8, after.Top), Width = 32, Height = Math.Max(25, after.Height),
         };
         b.Click += (_, _) => onRefresh();
         _card.Controls.Add(b);

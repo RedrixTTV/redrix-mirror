@@ -7,11 +7,14 @@ namespace RedrixMirror;
 
 /// <summary>
 /// The handful of controls WinForms does not provide in a Windows 11 look: a rounded card, a
-/// pill toggle, a slider, a navigation item, a flat button and a status pill.
+/// pill toggle, a slider, a navigation item, a flat button, a status line and the brand badge.
+/// Their shapes and sizes follow Creative Stage Arc's (its app.css), and their colours come from
+/// <see cref="Theme"/>, so they are right in both the dark and the light Windows theme.
 ///
 /// All of them are painted with GDI+ rather than themed, because the stock controls either cannot
 /// be dark at all (TrackBar ignores BackColor outright) or only follow in framework dark mode.
 /// Painting them means the window looks the same on Windows 10 and 11 and on any .NET 9 build.
+/// Only how they are drawn is theirs to decide: what they do (events, keys, values) is unchanged.
 /// </summary>
 internal sealed class Card : Panel
 {
@@ -19,7 +22,7 @@ internal sealed class Card : Panel
     public string Sub = "";
     public int Radius = 8;
     /// <summary>Y coordinate where rows may start, i.e. below the heading block.</summary>
-    public int ContentTop => Heading.Length == 0 ? 14 : (Sub.Length == 0 ? 44 : 64);
+    public int ContentTop => Heading.Length == 0 ? 18 : (Sub.Length == 0 ? 52 : 70);
 
     public Card()
     {
@@ -37,9 +40,9 @@ internal sealed class Card : Panel
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         Theme.FillRound(g, r, Radius, Theme.Card, Theme.Border);
         if (Heading.Length > 0)
-            TextRenderer.DrawText(g, Heading, Theme.Strong, new Point(15, 14), Theme.Text);
+            TextRenderer.DrawText(g, Heading, Theme.Strong, new Point(20, 18), Theme.Text);
         if (Sub.Length > 0)
-            TextRenderer.DrawText(g, Sub, Theme.Small, new Point(15, 36), Theme.TextDim);
+            TextRenderer.DrawText(g, Sub, Theme.Small, new Point(20, 42), Theme.TextFaint);
     }
 }
 
@@ -97,22 +100,21 @@ internal sealed class ToggleSwitch : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
 
-        var r = new Rectangle(0, (Height - 20) / 2, 43, 20);
+        // Track: 40 x 20, fully rounded. Off = outlined in the secondary text colour on the
+        // control fill; on = solid accent.
+        var r = new Rectangle(0, (Height - 20) / 2, 40, 20);
         int radius = r.Height / 2;
         if (_checked)
-        {
-            Theme.FillRound(g, r, radius, _hot ? Theme.AccentHot : Theme.Accent, null);
-        }
+            Theme.FillRound(g, r, radius, _hot ? Theme.AccentHot : Theme.Accent, _hot ? Theme.AccentHot : Theme.Accent);
         else
-        {
-            Theme.FillRound(g, r, radius, _hot ? Theme.ControlHot : Color.FromArgb(0x2D, 0x2D, 0x2D),
-                            _hot ? Theme.Text : Theme.TextDim);
-        }
+            Theme.FillRound(g, r, radius, Theme.Control, Theme.TextDim);
 
-        int d = 12;
-        int cy = r.Y + (r.Height - d) / 2;
-        int cx = _checked ? r.Right - d - 4 : r.X + 4;
-        using (var knob = new SolidBrush(_checked ? Theme.OnAccent : Theme.Text))
+        // Thumb: 10 px, growing to 12 px under the pointer, as in Stage ARC.
+        int d = _hot ? 12 : 10;
+        int inset = (r.Height - d) / 2;
+        int cy = r.Y + inset;
+        int cx = _checked ? r.Right - inset - d : r.X + inset;
+        using (var knob = new SolidBrush(_checked ? Theme.OnAccent : Theme.TextDim))
             g.FillEllipse(knob, cx, cy, d, d);
 
         if (Focused)
@@ -133,7 +135,7 @@ internal sealed class Slider : Control
 {
     private float _min, _max = 1f, _value;
     private bool _drag, _hot;
-    private const int Pad = 9;                 // half the thumb, so the track ends where it should
+    private const int Pad = 10;                // half the thumb, so the track ends where it should
 
     /// <summary>Raised while dragging and on each keyboard step.</summary>
     public event EventHandler? ValueChanged;
@@ -232,23 +234,31 @@ internal sealed class Slider : Control
 
         int cy = Height / 2;
         var track = new Rectangle(Pad, cy - 2, Math.Max(1, Width - Pad * 2), 4);
-        Theme.FillRound(g, track, 2, Color.FromArgb(0x4A, 0x4A, 0x4A), null);
+        Theme.FillRound(g, track, 2, Theme.Track, null);
 
         int filled = (int)Math.Round(track.Width * Fraction);
         if (filled > 0)
-            Theme.FillRound(g, new Rectangle(track.X, track.Y, filled, track.Height), 2,
-                            _hot || _drag ? Theme.AccentHot : Theme.Accent, null);
+            Theme.FillRound(g, new Rectangle(track.X, track.Y, filled, track.Height), 2, Theme.Accent, null);
 
-        // Thumb: dark disc, accent ring, accent core - the Windows 11 shape.
+        // Thumb: a 20 px disc - the ring colour outside, the accent inside. The ring is 5 px at
+        // rest, 4 px under the pointer and 6 px while dragging, which is what makes the accent
+        // core look like it swells and presses.
         int tx = track.X + filled;
-        int outer = _hot || _drag || Focused ? 18 : 16;
-        var disc = new Rectangle(tx - outer / 2, cy - outer / 2, outer, outer);
-        using (var b = new SolidBrush(Color.FromArgb(0x2B, 0x2B, 0x2B))) g.FillEllipse(b, disc);
-        using (var pen = new Pen(_hot || _drag ? Theme.AccentHot : Theme.Accent, 2f))
-            g.DrawEllipse(pen, disc.X + 1, disc.Y + 1, disc.Width - 2, disc.Height - 2);
-        int core = _drag ? 6 : 8;
-        using (var b = new SolidBrush(_hot || _drag ? Theme.AccentHot : Theme.Accent))
+        const int D = 20;
+        var disc = new Rectangle(tx - D / 2, cy - D / 2, D, D);
+        using (var ring = new SolidBrush(Theme.ThumbRing)) g.FillEllipse(ring, disc);
+        using (var edge = new Pen(Color.FromArgb(Theme.IsDark ? 64 : 40, 0, 0, 0)))
+            g.DrawEllipse(edge, disc.X, disc.Y, disc.Width - 1, disc.Height - 1);
+        int border = _drag ? 6 : _hot ? 4 : 5;
+        int core = D - border * 2;
+        using (var b = new SolidBrush(Theme.Accent))
             g.FillEllipse(b, tx - core / 2, cy - core / 2, core, core);
+
+        if (Focused)
+        {
+            using var pen = new Pen(Theme.Text) { DashStyle = DashStyle.Dot };
+            g.DrawEllipse(pen, disc.X - 2, disc.Y - 2, disc.Width + 3, disc.Height + 3);
+        }
     }
 }
 
@@ -308,13 +318,13 @@ internal sealed class CpuBox : Control
         using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
 
         var r = new Rectangle(1, 1, Width - 4, Height - 4);
-        Color fill = !Enabled ? Color.FromArgb(0x26, 0x26, 0x26)
-                   : _on     ? Theme.Accent
-                   : _hot    ? Color.FromArgb(0x33, 0x33, 0x33)
-                             : Color.FromArgb(0x2A, 0x2A, 0x2A);
-        Theme.FillRound(g, r, 6, fill, null);
+        Color fill = !Enabled ? Theme.Disabled
+                   : _on     ? (_hot ? Theme.AccentHot : Theme.Accent)
+                   : _hot    ? Theme.ControlHot
+                             : Theme.Control;
+        Theme.FillRound(g, r, 4, fill, _on && Enabled ? null : Theme.Border);
 
-        Color text = !Enabled ? Color.FromArgb(0x60, 0x60, 0x60)
+        Color text = !Enabled ? Theme.DisabledText
                    : _on     ? Theme.OnAccent
                              : Theme.Text;
         TextRenderer.DrawText(g, Cpu.ToString(), Theme.Small, r, text,
@@ -361,34 +371,36 @@ internal sealed class NavItem : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
 
-        var r = new Rectangle(6, 2, Math.Max(1, Width - 12), Height - 4);
-        if (_selected) Theme.FillRound(g, r, 6, Color.FromArgb(0x2F, 0x2F, 0x2F), null);
-        else if (_hot) Theme.FillRound(g, r, 6, Color.FromArgb(0x26, 0x26, 0x26), null);
+        var r = new Rectangle(0, 0, Math.Max(1, Width - 1), Height - 1);
+        if (_selected) Theme.FillRound(g, r, 4, Theme.NavSelected, null);
+        else if (_hot) Theme.FillRound(g, r, 4, Theme.NavHot, null);
 
         if (_selected)
         {
-            var bar = new Rectangle(r.X + 1, r.Y + (r.Height - 18) / 2, 3, 18);
+            var bar = new Rectangle(r.X, r.Y + 11, 3, Math.Max(2, r.Height - 22));
             Theme.FillRound(g, bar, 2, Theme.Accent, null);
         }
 
-        int x = r.X + 14;
+        // 12 px in, an 18 px icon, a 12 px gap, then the label - Stage ARC's spacing.
+        bool lit = _selected || _hot;
+        int x = r.X + 12;
         var icons = Theme.Icons;          // local, so the null check is what the compiler sees
         if (icons != null && Glyph.Length > 0)
         {
-            TextRenderer.DrawText(g, Glyph, icons, new Rectangle(x, r.Y, 22, r.Height),
-                _selected ? Theme.Text : Theme.TextDim,
+            TextRenderer.DrawText(g, Glyph, icons, new Rectangle(x, r.Y, 18, r.Height),
+                lit ? Theme.Text : Theme.TextDim,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
-            x += 30;
+            x += 18 + 12;
         }
-        TextRenderer.DrawText(g, Label, _selected ? Theme.Strong : Theme.Base,
+        TextRenderer.DrawText(g, Label, Theme.Base,
             new Rectangle(x, r.Y, r.Width - (x - r.X) - 6, r.Height),
-            _selected ? Theme.Text : Theme.TextDim,
+            lit ? Theme.Text : Theme.TextDim,
             TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
         if (Focused && !_selected)
         {
             using var pen = new Pen(Theme.TextDim) { DashStyle = DashStyle.Dot };
-            using var path = Theme.Round(r, 6);
+            using var path = Theme.Round(r, 4);
             g.DrawPath(pen, path);
         }
     }
@@ -401,7 +413,7 @@ internal sealed class FlatBtn : Button
 
     private bool _hot;
     public Kind Weight = Kind.Standard;
-    public int Radius = 6;
+    public int Radius = 4;
 
     public FlatBtn()
     {
@@ -431,24 +443,30 @@ internal sealed class FlatBtn : Button
         switch (Weight)
         {
             case Kind.Accent:
-                fill = Enabled ? (_hot ? Theme.AccentHot : Theme.Accent) : Theme.Control;
-                text = Enabled ? Theme.OnAccent : Theme.TextFaint;
+                fill = Enabled ? (_hot ? Theme.AccentHot : Theme.Accent) : Theme.Disabled;
+                text = Enabled ? Theme.OnAccent : Theme.DisabledText;
                 border = fill;
                 break;
             case Kind.Subtle:
                 fill = _hot ? Theme.Control : Color.Transparent;
-                text = Enabled ? Theme.Text : Theme.TextFaint;
+                text = Enabled ? Theme.Text : Theme.DisabledText;
                 border = _hot ? Theme.Border : Color.Transparent;
                 break;
             default:
-                fill = Enabled ? (_hot ? Theme.ControlHot : Theme.Control) : Color.FromArgb(0x2A, 0x2A, 0x2A);
-                text = Enabled ? Theme.Text : Theme.TextFaint;
+                fill = Enabled ? (_hot ? Theme.ControlHot : Theme.Control) : Theme.Disabled;
+                text = Enabled ? Theme.Text : Theme.DisabledText;
                 border = Theme.Border;
                 break;
         }
 
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         if (fill != Color.Transparent) Theme.FillRound(g, r, Radius, fill, border == Color.Transparent ? null : border);
+        // Standard buttons sit on a slightly darker bottom edge, the Windows 11 / Stage ARC way.
+        if (Weight == Kind.Standard && Enabled)
+        {
+            using var pen = new Pen(Theme.BorderStrong);
+            g.DrawLine(pen, r.X + Radius, r.Bottom, r.Right - Radius, r.Bottom);
+        }
         TextRenderer.DrawText(g, Text, Font, r, text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
 
@@ -462,25 +480,32 @@ internal sealed class FlatBtn : Button
     }
 }
 
-/// <summary>Status pill for the action bar: coloured dot plus a line of text.</summary>
+/// <summary>What the status line's dot shows.</summary>
+internal enum StatusKind { Stopped, Error, Starting, Running }
+
+/// <summary>
+/// The sidebar's status line (Stage ARC's nav-foot): a coloured dot and the status text, which
+/// wraps onto further lines rather than being cut off - the text carries the frame rate, the
+/// sync mode, the audio route or the last error, and the sidebar is narrow.
+/// </summary>
 internal sealed class StatusPill : Control
 {
-    private bool _on;
+    private StatusKind _kind;
     private string _text = "";
 
     public StatusPill()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
                | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Size = new Size(240, 28);
+        Size = new Size(220, 64);
         BackColor = Theme.Rail;
-        Font = Theme.Base;
+        Font = Theme.Small;
     }
 
-    public void Set(bool on, string text)
+    public void Set(StatusKind kind, string text)
     {
-        if (_on == on && _text == text) return;
-        _on = on; _text = text;
+        if (_kind == kind && _text == text) return;
+        _kind = kind; _text = text;
         Invalidate();
     }
 
@@ -490,16 +515,83 @@ internal sealed class StatusPill : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
 
-        int cy = Height / 2;
-        using (var dot = new SolidBrush(_on ? Theme.Good : Theme.Bad))
-            g.FillEllipse(dot, 2, cy - 4, 9, 9);
-        if (_on)
+        Color dot = _kind switch
         {
-            using var halo = new SolidBrush(Color.FromArgb(60, Theme.Good));
-            g.FillEllipse(halo, -1, cy - 7, 15, 15);
+            StatusKind.Running  => Theme.Good,
+            StatusKind.Starting => Theme.Warn,
+            StatusKind.Error    => Theme.Bad,
+            _                   => Theme.TextFaint,
+        };
+        // The dot sits on the first line of text; a running mirror gets Stage ARC's soft halo.
+        int lineH = TextRenderer.MeasureText("Ag", Font).Height;
+        int cy = lineH / 2;
+        if (_kind == StatusKind.Running)
+        {
+            using var halo = new SolidBrush(Color.FromArgb(60, dot));
+            g.FillEllipse(halo, 0, cy - 7, 14, 14);
         }
-        TextRenderer.DrawText(g, _text, Font, new Rectangle(18, 0, Width - 20, Height),
-            _on ? Theme.Text : Theme.TextDim,
-            TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        using (var b = new SolidBrush(dot)) g.FillEllipse(b, 3, cy - 4, 8, 8);
+
+        TextRenderer.DrawText(g, _text, Font, new Rectangle(20, 0, Width - 20, Height),
+            _kind == StatusKind.Running ? Theme.TextDim : Theme.TextFaint,
+            TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+    }
+}
+
+/// <summary>
+/// The app badge at the top of the sidebar: the icon's white wireframe TV on its red
+/// gradient, drawn rather than shrunk from the .ico so it stays sharp at 36 px.
+/// </summary>
+internal sealed class BrandMark : Control
+{
+    public BrandMark()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
+               | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        Size = new Size(36, 36);
+        BackColor = Theme.Rail;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
+
+        float n = Math.Min(Width, Height);
+        var box = new Rectangle(0, 0, (int)n - 1, (int)n - 1);
+        using (var path = Theme.Round(box, 8))
+        using (var grad = new LinearGradientBrush(box, Theme.BrandTop, Theme.BrandBottom, LinearGradientMode.Vertical))
+            g.FillPath(grad, path);
+
+        // Same proportions as Assets/make_icon.py: screen outline, antenna V, stand bar.
+        float stroke = Math.Max(2f, n * 0.075f);
+        using var pen = new Pen(Color.White, stroke) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        var screen = new RectangleF(n * 0.19f + stroke / 2, n * 0.30f + stroke / 2,
+                                    n * 0.62f - stroke, n * 0.40f - stroke);
+        using (var sp = RoundF(screen, n * 0.06f)) g.DrawPath(pen, sp);
+        float top = n * 0.30f + stroke / 2;
+        using (var ant = new Pen(Color.White, Math.Max(1.6f, n * 0.06f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        {
+            g.DrawLine(ant, n / 2, top, n * 0.34f, n * 0.11f);
+            g.DrawLine(ant, n / 2, top, n * 0.66f, n * 0.11f);
+        }
+        float bh = Math.Max(2f, n * 0.06f);
+        using (var bar = RoundF(new RectangleF(n * 0.30f, n * 0.78f, n * 0.40f, bh), bh / 2))
+        using (var white = new SolidBrush(Color.White))
+            g.FillPath(white, bar);
+    }
+
+    private static GraphicsPath RoundF(RectangleF r, float radius)
+    {
+        var p = new GraphicsPath();
+        float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+        if (d <= 0) { p.AddRectangle(r); return p; }
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
     }
 }

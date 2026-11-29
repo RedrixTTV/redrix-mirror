@@ -1,8 +1,8 @@
 # Building from source
 
 - [What you need](#what-you-need)
-- [The quick way: build.bat](#the-quick-way-buildbat)
-- [The scripts behind it](#the-scripts-behind-it)
+- [Build](#build)
+- [What the installer does](#what-the-installer-does)
 - [Automatic builds on GitHub](#automatic-builds-on-github)
 - [Making a release](#making-a-release)
 - [Project layout](#project-layout)
@@ -11,68 +11,88 @@
 
 ## What you need
 
-- **Windows 10 or 11, 64-bit.**
-- **[.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)** -
-  `winget install Microsoft.DotNet.SDK.9`
-- **[Inno Setup 6](https://jrsoftware.org/isinfo.php)**, only for building the installer -
-  `winget install JRSoftware.InnoSetup`
-- **An internet connection for the first build**, which downloads the NuGet packages:
-  Vortice.Windows, and the Windows SDK 26100 projections the capture limit needs.
+On Windows 10 or 11 (64-bit), install the build tools once:
+
+```
+winget install Microsoft.DotNet.SDK.9
+winget install JRSoftware.InnoSetup
+```
+
+Inno Setup is only needed for the installer. The first build also needs an internet connection,
+to download the NuGet packages (Vortice.Windows, and the Windows SDK 26100 projections the
+capture limit needs).
 
 The finished app is self-contained: the PCs you run it on don't need .NET installed.
 
 ---
 
-## The quick way: build.bat
+## Build
 
-Double-click **`build.bat`** for a menu, or run it from a console with a target:
+Double-click **`build.bat`**. It creates:
 
-```bat
-build.bat             :: self-contained publish\RedrixMirror.exe (the default)
-build.bat installer   :: app + installer -> installer\out\Redrix-Mirror-Setup-x.y.z.exe
-build.bat install     :: app, then install it for the current user (no installer)
-build.bat debug       :: quick Debug build into bin\ (needs .NET installed to run)
-build.bat clean       :: delete bin, obj, publish and installer\out
+- `publish\RedrixMirror.exe` - the app, self-contained, so the PC doesn't need .NET installed.
+- `dist\RedrixMirror-Setup-x.y.z.exe` - the installer.
+
+If Inno Setup isn't installed, it builds the app only and tells you how to get the installer too.
+
+The version is the `set VERSION=` line at the top of `build.bat`. It's stamped into both the exe
+(which the in-app update check reads) and the installer.
+
+Behind the scenes it runs:
+
+```
+dotnet publish RedrixMirror.csproj -c Release -r win-x64 --self-contained true ^
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true ^
+  -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:Version=%VERSION% -o publish
+ISCC /Q /DAppVersion=%VERSION% installer\RedrixMirror.iss
 ```
 
-If a prerequisite is missing, it prints the `winget` command to install it instead of failing
-with a wall of build output. Exit codes: `0` success, `1` build failed, `2` bad usage, `3`
-prerequisite missing.
+> `build.bat` and `installer\RedrixMirror.iss` are kept ASCII-only and checked out with Windows
+> line endings (see `.gitattributes`): `cmd.exe` misreads a batch file with Unix line endings, and
+> a stray non-ASCII character can break parsing somewhere that looks perfectly fine.
 
 ---
 
-## The scripts behind it
+## What the installer does
 
-`build.bat` only checks prerequisites and calls these, which hold the actual build steps and can
-be run directly:
+The installer is Inno Setup (`installer\RedrixMirror.iss`).
 
-```powershell
-# Self-contained single-file exe -> publish\RedrixMirror.exe
-powershell -ExecutionPolicy Bypass -File publish.ps1
+**First install**
+- Asks whether to install **for all users** (needs admin, goes to `C:\Program Files\Redrix Mirror`)
+  or **just for you** (no admin, goes to your user's programs folder).
+- Lets you choose the folder, and whether to have a **desktop shortcut**, a **Start menu shortcut**
+  and **start at sign-in**.
+- Installs `RedrixMirror.exe`, and a starting `mirror_config.json` beside it. The app copies that
+  into `%LOCALAPPDATA%\RedrixMirror` the first time it starts, if you have no settings there yet.
+- Adds Redrix Mirror to Windows' Installed apps, with an uninstaller.
 
-# The exe, then the installer -> installer\out\Redrix-Mirror-Setup-x.y.z.exe
-powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
+**Updating**
+- Run a newer installer on a PC that already has the app. Its fixed `AppGuid` finds the existing
+  install and **updates it in place**: same folder, same shortcuts and options, those pages skipped.
+- If the app is running, setup closes it first and reopens it afterwards.
+- Your settings live in `%LOCALAPPDATA%\RedrixMirror`, not in the program folder, so they're kept.
+- Running the same version again asks whether to reinstall it.
+- **Coming from v1.21.0 or earlier**, which installed per-user into `%LOCALAPPDATA%\Programs`,
+  setup removes that old copy, so only one Redrix Mirror is ever installed. Your settings are kept,
+  and if the old copy started at sign-in, the new one does too.
 
-# Copy the published app into place and create shortcuts, without an installer
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
+**Start at sign-in**
+- The installer's option and the app's own *Start Redrix Mirror when I sign in* setting write the
+  same Windows entry, so they stay in step. The installer's checkbox always shows what is actually
+  set right now.
 
-`publish.ps1` runs:
+**Uninstalling**
+- Removes the program, its shortcuts and the start-at-sign-in entry, then asks whether to delete
+  your settings and log too (no is the default).
 
-```
-dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-```
-
-> The `.bat`, `.ps1` and `.iss` files are kept ASCII-only and checked out with Windows line
-> endings (see `.gitattributes`). Windows PowerShell 5.1 reads a script without a byte-order mark
-> in the ANSI code page, so a single non-ASCII character - a typographic dash, say - can break
-> parsing somewhere that looks perfectly fine.
+Don't change the `AppGuid` in `installer\RedrixMirror.iss`. It's how setup recognises an existing
+install.
 
 ---
 
 ## Automatic builds on GitHub
 
-[`.github/workflows/build.yml`](../.github/workflows/build.yml) builds the app and installer on a
+[`.github/workflows/build.yml`](../.github/workflows/build.yml) runs `build.bat` on a
 GitHub-hosted Windows machine:
 
 - **On every push to `main` and every pull request** - so a change that doesn't compile is caught
@@ -82,16 +102,12 @@ GitHub-hosted Windows machine:
   installer and the portable exe are attached to the release. If the release was published
   without a description, that version's section of `CHANGELOG.md` is filled in as its notes.
 
-It runs the same `installer\build_installer.ps1` as `build.bat`, so a green build there means the
-local build works too.
-
 ---
 
 ## Making a release
 
-1. **Set the version in both places:**
-   - `RedrixMirror.csproj` → `<Version>1.2.3</Version>`
-   - `installer\RedrixMirror.iss` → `#define MyAppVersion "1.2.3"`
+1. **Set the version** in `build.bat` (`set VERSION=1.2.3`) and in `RedrixMirror.csproj`
+   (`<Version>1.2.3</Version>`).
 2. **Add a section to the top of `CHANGELOG.md`** starting `## v1.2.3 - ...`. It becomes the
    release notes.
 3. **Commit and push to `main`**, and wait for the build to go green.
@@ -100,11 +116,12 @@ local build works too.
    - Title: `Redrix Mirror 1.2.3`.
    - Leave the description empty to have it filled in from the changelog, or write your own.
    - **Publish release.**
-5. The workflow builds that version and attaches **`Redrix-Mirror-Setup-1.2.3.exe`** and
+5. The workflow builds that version and attaches **`RedrixMirror-Setup-1.2.3.exe`** and
    **`RedrixMirror.exe`** to the release, a few minutes later. It **refuses** if the tag doesn't
-   match the version in both files: the in-app update check compares the release tag with the
-   version the app reports, so a mismatch would offer people the same release forever. If that
-   happens, delete the release and its tag, fix the version, and publish again.
+   match `build.bat`'s version, or if the project file disagrees: the in-app update check compares
+   the release tag with the version the app reports, so a mismatch would offer people the same
+   release forever. If that happens, delete the release and its tag, fix the version, and publish
+   again.
 
 People running the app see the new version under **About → Check for updates**, and from the
 quiet check at startup.
@@ -113,23 +130,33 @@ quiet check at startup.
 
 ## Project layout
 
-| Path | What it is |
+```
+Assets/            icons (app, tray states), make_icon.py which draws them, starting config
+Audio/             application audio capture and playback to the capture card
+Capture/           monitor capture (Desktop Duplication), window capture (WGC), discovery
+Render/            the render session, renderer and shaders, frame pacing, the output window
+Shell/             tray icon and menu, app info, update check, settings folder
+UI/                the theme and the painted controls
+installer/         Inno Setup script, and the starting config it installs
+docs/              this documentation
+Program.cs         entry point: single instance, then the tray
+SettingsForm.cs    the settings window
+MirrorConfig.cs    every mirror and audio setting, with defaults and validation
+AppSettings.cs     start-up and window settings
+build.bat          builds the app and the installer
+```
+
+| File | What it is |
 |---|---|
-| `MirrorEngine.cs` | The render session: devices, capture, pacing, presenting, recovery, live config reload. |
-| `Capture.cs` | Monitor capture (DXGI Desktop Duplication). |
-| `WindowCapture.cs` | Window capture (Windows Graphics Capture), including the capture limits. |
-| `CapturePump.cs` | The optional separate capture thread. |
-| `FrameMeter.cs` | Measures the source and output rates, and decides which frames to keep. |
-| `Renderer.cs`, `Shaders.cs` | The swap chain and the HLSL shaders: tone mapping, grading, layout, dithering. |
-| `AudioBridge.cs`, `WasapiInterop.cs` | Per-application audio capture and playback to the capture card. |
-| `Win32Window.cs` | The output window and the cursor block. |
-| `MirrorConfig.cs`, `AppSettings.cs`, `UserData.cs` | Settings: keys, defaults, file location, atomic saves. |
-| `SettingsForm.cs`, `Controls.cs`, `Theme.cs` | The settings window and its controls. |
-| `TrayContext.cs`, `AppIcon.cs` | The tray icon, its menu and state colours. |
-| `MonitorNames.cs`, `WindowEnum.cs`, `GpuInfo.cs` | Monitor, window and GPU discovery. |
-| `UpdateCheck.cs`, `AppInfo.cs` | The release check and app metadata. |
-| `assets/` | Icons, and `make_icon.py`, which draws them. |
-| `installer/` | The Inno Setup script and the starting config it installs. |
-| `docs/` | This documentation. |
+| `Render/MirrorEngine.cs` | The render session: devices, capture, pacing, presenting, recovery, live config reload. |
+| `Capture/Capture.cs` | Monitor capture (DXGI Desktop Duplication). |
+| `Capture/WindowCapture.cs` | Window capture (Windows Graphics Capture), including the capture limits. |
+| `Capture/CapturePump.cs` | The optional separate capture thread. |
+| `Render/FrameMeter.cs` | Measures the source and output rates, and decides which frames to keep. |
+| `Render/Renderer.cs`, `Render/Shaders.cs` | The swap chain and the HLSL shaders: tone mapping, grading, layout, dithering. |
+| `Render/Win32Window.cs` | The output window and the mouse block. |
+| `Audio/AudioBridge.cs`, `Audio/WasapiInterop.cs` | Per-application audio capture and playback to the capture card. |
+| `Shell/TrayContext.cs`, `Shell/TrayMenu.cs`, `Shell/AppIcon.cs` | The tray icon, its menu and state colours. |
+| `UI/Theme.cs`, `UI/Controls.cs` | The look: Windows light/dark and accent colour, and the painted controls. |
 
 How it all works inside is in [ARCHITECTURE.md](ARCHITECTURE.md).

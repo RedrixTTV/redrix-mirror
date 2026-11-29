@@ -69,9 +69,9 @@ Double-click the tray icon to open **Settings**. On the **Source & target** page
 
 ### 3. Start it
 
-Press **Start mirroring** at the bottom of the window, or choose it from the tray menu. The tray
-icon goes orange while it starts and green once frames are reaching the card. The status line at
-the bottom left shows the frame rate actually being delivered.
+Press **Start mirroring** at the top right of the window, or choose it from the tray menu. The
+tray icon goes orange while it starts and green once frames are reaching the card. The status at
+the foot of the sidebar shows the frame rate actually being delivered.
 
 ### 4. Tune the picture
 
@@ -100,7 +100,8 @@ when the app launches**. After that it's running whenever the PC is.
 | Green | Mirroring - frames are reaching the capture card |
 
 - **Double-click** opens Settings.
-- **Right-click** for **Start / Stop mirroring**, **Settings…**, **Open log** and **Exit**.
+- **Right-click** for **Start / Stop mirroring**, **Settings…**, **Open log** and **Exit**. The
+  menu follows your Windows light or dark mode.
 
 The app also appears in the Start menu as **Redrix Mirror** and **Redrix Mirror Settings** (the
 second opens straight into the settings window).
@@ -109,14 +110,20 @@ second opens straight into the settings window).
 
 ## The settings window
 
-The bar at the bottom is on every page:
+The pages are listed down the **sidebar** on the left. The window follows your Windows light or
+dark mode and accent colour.
+
+At the **top right of every page**:
 
 - **Start mirroring / Stop mirroring** turns the mirror on and off.
 - **Restart render** rebuilds the mirror from scratch. Settings marked *needs a render restart*
   take effect when you press it.
 - **Close** hides the window; the app keeps running in the tray.
-- **The status line** on the left shows whether it's mirroring, the frame rate being delivered,
-  the present mode, and the audio route if audio is forwarding.
+
+At the **foot of the sidebar**, the status shows whether it's mirroring, the frame rate being
+delivered, the present mode, and the audio route if audio is forwarding. Its dot matches the tray
+icon: green when frames are reaching the card, orange while starting, red if it stopped with an
+error, grey when stopped.
 
 ### Source & target
 

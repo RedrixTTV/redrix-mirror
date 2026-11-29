@@ -571,12 +571,23 @@ color space, adapter) — the basis for display selection and HDR detection.
 
 ## Packaging
 
-- `build.bat` — prerequisite check (SDK present, major version >= 9) + entry point for all of
-  the below: `app` / `installer` / `install` / `debug` / `clean`, a menu on double-click, and
-  distinct exit codes (1 build failed, 2 bad usage, 3 prerequisite missing). Holds no build
-  flags of its own; it calls the scripts below.
-- `publish.ps1` — `dotnet publish` self-contained single-file (win-x64).
-- `installer/RedrixMirror.iss` + `installer/build_installer.ps1` — Inno Setup, per-user
-  install to `%LOCALAPPDATA%\Programs\RedrixMirror`, no admin required.
-- `install.ps1` — minimal alternative: copy + shortcuts. As admin it also clears the URL ACL
-  and firewall rule left behind by versions that ran an HTTP agent.
+Laid out the way Creative Stage Arc is: one project folder, code grouped by area (`Audio/`,
+`Capture/`, `Render/`, `Shell/`, `UI/`), `Assets/`, `installer/`, and `build.bat` at the root.
+Namespaces were left as they were (`RedrixMirror`), so moving the files changed no code.
+
+- `build.bat` - one straight run: `dotnet publish` self-contained single-file (win-x64) to
+  `publish\`, then Inno Setup to `dist\RedrixMirror-Setup-x.y.z.exe`. `set VERSION=` at the top
+  is stamped into both. Without Inno Setup it builds the app only and says how to get the rest.
+  It skips its closing pause when `CI` is set, as it is on GitHub's build machines.
+- `installer/RedrixMirror.iss` - Program Files install (all users, or just me without admin), a
+  fixed `AppGuid` so each version updates the last in place, `AppMutex` +
+  `CloseApplications=force` to close the running app and reopen it after an update. Start at
+  sign-in is the same `HKCU\...\Run\RedrixMirror` value the app's own setting writes; the
+  installer's checkbox is set from that value, not from the last install's choice. It removes the
+  per-user install of v1.21.0 and earlier (its own `AppGuid`) before installing, and puts back a
+  start-at-sign-in entry that copy had. The uninstaller removes the Run value and asks before
+  deleting `%LOCALAPPDATA%\RedrixMirror`.
+- `installer/default_config/mirror_config.json` - the starting config the installer places beside
+  the exe (`onlyifdoesntexist`), which `UserData.MigrateFromAppFolder` copies into the settings
+  folder on first run.
+
