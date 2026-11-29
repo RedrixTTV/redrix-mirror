@@ -368,7 +368,7 @@ completes the present immediately rather than on a vblank, and the mirror then f
 means frames the sink could never show cost no GPU work at all.
 
 `layout_mode` only ever decides what happens to a *shape* difference between source and target —
-both output modes cover the target display exactly. When the two are the same shape, every mode
+the output window always covers the target display exactly. When the two are the same shape, every mode
 but `crop_region` produces the identical picture, and the settings window and the log both say
 so rather than leaving it to be discovered.
 
@@ -382,7 +382,7 @@ resolve), toggled live on config reload, and cleared on stop — and because the
 the render thread, Windows releases it automatically if that thread ever exits.
 
 **Structural keys** (need a render restart): `output_bit_depth`, `capture_mode`, `window_exe`,
-`window_title`, `source_display`, `target_display`, `output_mode`, `cpu_affinity`,
+`window_title`, `source_display`, `target_display`, `cpu_affinity`,
 `render_gpu`, `high_perf_gpu`.
 
 `capture_mode` = `monitor` (default) or `window`; in window mode the source is the window matched
@@ -407,9 +407,13 @@ These are neither live nor structural - see
 [A third class of config key](#a-third-class-of-config-key).
 
 `crop_*` are in 0..1 of the source and only used when `layout_mode = crop_region`.
-`output_mode` = `fullscreen_block` (default) or `borderless`; the only difference is the cursor
-lock. `windowed` and `exclusive` were removed in v1.7.0 and any config naming either resolves to
-`fullscreen_block`.
+`cursor_block` keeps the mouse off the target display, live. Since v1.21.0 there is one output
+window - borderless, covering the target exactly - and the cursor lock is this separate switch
+rather than the difference between two output modes. A config written before then has no
+`cursor_block` and follows `output_mode` instead (`fullscreen_block` = on, `borderless` = off),
+so nobody's earlier choice changes; the settings window keeps writing `output_mode` to match, for
+older versions reading the same file. `windowed` and `exclusive` were removed in v1.7.0 and
+resolve to `fullscreen_block`.
 
 ## Capture throttle (window mode)
 
@@ -542,12 +546,23 @@ application should be presenting as one of its own.
 of DXGI's default three, because every queued frame is a frame of delay between grabbing the
 picture and it reaching the capture card.
 
-In the borderless and full-screen output modes the window covers the target display exactly and
-can never be resized, so the swap chain is created with `DXGI_SCALING_NONE`: no scaling at all,
-which is what lets the display controller scan the buffer out directly instead of the desktop
-compositor copying it into its own surface first. Since v1.7.0 that is unconditional: both
-remaining output modes cover the target display exactly and the window is never resizable, so
-there is nothing for a stretch to do.
+The output window is borderless, covers the target display exactly, sits above everything else
+on it, never takes focus and is never resized. When the render size equals the display's mode the
+swap chain is created with `DXGI_SCALING_NONE`; otherwise with `DXGI_SCALING_STRETCH`, scaled on
+the way out.
+
+That window is everything Windows needs for **direct scan-out** (independent flip), where the
+mirror's frames go to the display as they are, with no compositing pass in `dwm.exe`. Whether it
+actually happens depends on three things the window cannot control, and the log names whichever
+apply at session start (`Direct scan-out: possible` / `not possible, because ...`):
+
+- the render size must equal the display's mode;
+- the output must not be 10-bit on an 8-bit display;
+- the output must be rendered on the GPU that drives the display - not the case when rendering on
+  integrated graphics with the capture card on the discrete GPU.
+
+Windows' show/hide animation is switched off for the window (`DWMWA_TRANSITIONS_FORCEDISABLED`),
+so starting, stopping and recovering cost no fade frames in `dwm.exe` and show no fade on stream.
 
 ## Log
 

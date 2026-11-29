@@ -31,7 +31,7 @@ public sealed class Win32Window
     private static bool s_classRegistered;
     private const string ClassName = "RedrixMirrorWindowClass";
 
-    // -- Cursor lock (output_mode "fullscreen_block") ---------------------
+    // -- Cursor lock (cursor_block) --------------------------------------
     // Keeps the cursor out of the target display's rectangle, so it cannot be lost into a
     // capture card. Four volatile ints rather than a RECT struct: they are written by the
     // render thread and read by the lock thread, and a struct assignment is not atomic.
@@ -79,6 +79,18 @@ public sealed class Win32Window
             x, y, width, height,
             IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
         if (Hwnd != IntPtr.Zero) { lock (s_lock) s_windows[Hwnd] = this; }
+
+        // No show/hide animation. By default Windows fades a new top-level window in and out,
+        // which is dwm.exe compositing extra frames on the GPU driving the capture card every
+        // time the mirror starts, stops or recovers - and a visible fade on the stream. Set
+        // before the window is shown, so the very first appearance is instant too. Best effort:
+        // if it is refused, the window simply animates as before.
+        if (Hwnd != IntPtr.Zero)
+        {
+            int on = 1;
+            try { DwmSetWindowAttribute(Hwnd, 3 /*DWMWA_TRANSITIONS_FORCEDISABLED*/, ref on, sizeof(int)); }
+            catch { }
+        }
 
         ShowWindow(Hwnd, 4 /*SW_SHOWNOACTIVATE*/);
         UpdateWindow(Hwnd);
@@ -295,6 +307,9 @@ public sealed class Win32Window
 
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private const int FastPollMs = 10, SlowPollMs = 100;
 

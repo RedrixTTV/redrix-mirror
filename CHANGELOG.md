@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.21.0 - one borderless output, with the mouse block as its own switch
+
+### Borderless and the mouse block, merged
+
+`fullscreen_block` and `borderless` were always the same window - borderless, covering the
+target display exactly - and the only difference was the cursor lock. So the lock is now its own
+setting, **Keep the mouse off the target display** on the Source & target page, and there is one
+output mode: borderless, with or without the block.
+
+- **It applies live.** Switching it on or off no longer needs a render restart.
+- **Nothing changes for existing setups.** A config from an earlier version has no `cursor_block`
+  yet, and follows its `output_mode` instead: `fullscreen_block` keeps the block on, `borderless`
+  keeps it off. The settings window keeps writing `output_mode` to match, so an older version
+  reading the same settings file still behaves the same.
+
+### Making the output as cheap as it can be
+
+The output window was already about as lean as a window can be: no border, no background
+painting, no work outside the draw. Two things were left:
+
+- **No fade animation.** Windows fades a new window in and out by default, which is `dwm.exe`
+  compositing extra frames on the GPU driving the capture card every time the mirror starts,
+  stops or recovers - and a visible fade on stream. It's switched off for the mirror's window.
+- **The log now says whether Windows can show the mirror directly.** Direct scan-out puts the
+  mirror's frames on the display with no compositing pass in `dwm.exe` at all - the cheapest
+  path to the card. The window always qualifies; three settings decide the rest, and the log
+  names whichever is in the way: the render size not matching the display's mode, 10-bit output
+  on an 8-bit display, or rendering on a different GPU from the one driving the display.
+
+### Docs
+
+- The architecture notes said the swap chain never scales. It does whenever the render size
+  differs from the display's mode; corrected.
+
 ## v1.20.2 - a broken settings card, and a white taskbar icon
 
 The first public release, at [github.com/RedrixTTV/redrix-mirror](https://github.com/RedrixTTV/redrix-mirror).

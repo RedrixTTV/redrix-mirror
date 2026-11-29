@@ -13,7 +13,7 @@
 #define MyAppName "Redrix Mirror"
 ; Folder name on disk - no spaces, matches install.ps1 and the registry autostart value.
 #define MyAppDirName "RedrixMirror"
-#define MyAppVersion "1.20.2"
+#define MyAppVersion "1.21.0"
 #define MyAppPublisher "Redrix"
 #define MyAppURL "https://github.com/RedrixTTV/redrix-mirror"
 #define MyAppExeName "RedrixMirror.exe"

@@ -531,14 +531,17 @@ public sealed class SettingsForm : Form
         Note("ignoring aspect   ·   top_strip = source along the top   ·   crop_region = a");
         Note("rectangle of the source, set on the Crop page.");
         Note(LayoutRelevanceNote());
-        ComboRow("Output mode", new[] { "fullscreen_block", "borderless" },
-                 _cfg.ResolveOutputMode(), s => _cfg.OutputMode = s);
-        Note("Both cover the target display exactly, with no border and nothing to scale. The");
-        Note("only difference: fullscreen_block also keeps the mouse off that display, so the");
-        Note("cursor cannot be lost into a capture card.");
-        Note("\"windowed\" and \"exclusive\" are gone. Windowed was a test harness; exclusive");
-        Note("needed a swap chain configuration no other mode used and failed outright when the");
-        Note("target hung off another GPU. Old configs naming either now get fullscreen_block.");
+        ToggleRow("Keep the mouse off the target display", _cfg.ResolveCursorBlock(), v =>
+        {
+            _cfg.CursorBlock = v;
+            // Older versions read output_mode instead; keep it saying the same thing.
+            _cfg.OutputMode = v ? "fullscreen_block" : "borderless";
+        });
+        Note("The mirror is a borderless window covering the target display exactly - no border,");
+        Note("nothing to scale, nothing above it. With this on, the mouse is pushed back if it");
+        Note("strays onto that display, so it cannot be lost into a capture card. Live.");
+        Note("It checks 10 times a second while a game has the cursor hidden or locked, and 100");
+        Note("times a second when the cursor could actually reach the display.");
         ComboRow("Bit depth", new[] { "8", "10" }, _cfg.OutputBitDepth >= 10 ? "10" : "8",
                  s => _cfg.OutputBitDepth = int.TryParse(s, out var v) ? v : 8);
         Note("8 for a capture card. Its display is 8-bit SDR, so a 10-bit output only gives");

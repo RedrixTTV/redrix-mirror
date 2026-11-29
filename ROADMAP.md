@@ -7,6 +7,13 @@
 > opens no port and serves no page. The sleep-based frame pacer described under v1.4.0 was
 > **replaced in v1.6.0**: the cap no longer waits for anything.
 
+## Done in v1.21.0 ✓
+
+- **One borderless output** with **Keep the mouse off the target display** as a live switch,
+  replacing the `fullscreen_block` / `borderless` choice.
+- No show/hide animation on the output window, and a log line saying whether Windows can scan the
+  mirror out directly - and if not, why not.
+
 ## Done in v1.20.2 ✓
 
 - **Public repository** with automatic builds and releases, and full documentation.

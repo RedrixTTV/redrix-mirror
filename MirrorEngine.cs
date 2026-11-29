@@ -611,7 +611,7 @@ public sealed class MirrorEngine
             return (SessionResult.Fatal, 0);
         }
         var dst = displays[dstIdx];
-        string mode = cfg.ResolveOutputMode();
+        string blockLabel = cfg.ResolveCursorBlock() ? "on" : "off";
         string captureMode = cfg.ResolveCaptureMode();
         string presentMode = cfg.ResolvePresentMode();
 
@@ -619,6 +619,9 @@ public sealed class MirrorEngine
         ID3D11Device device;
         ID3D11DeviceContext context;
         ICaptureSource capture;
+        // Whether the output is drawn on the GPU that drives the target display. If not, every
+        // frame has to be copied across to it and composited there - see the scan-out note below.
+        bool renderOnTargetGpu = true;
 
         if (captureMode == "window")
         {
@@ -646,6 +649,7 @@ public sealed class MirrorEngine
             // memory over PCIe. It is the usual reason a mirror moved onto an iGPU stops
             // costing the game anything and starts feeling sluggish itself.
             bool crossAdapter = !ReferenceEquals(renderAdapter, dst.Adapter);
+            renderOnTargetGpu = !crossAdapter;
             D3D11CreateDevice(renderAdapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, featureLevels,
                 out device, out context).CheckError();
             LogRenderAdapter(renderAdapter, gpuWhy);
@@ -669,7 +673,7 @@ public sealed class MirrorEngine
                     foreach (var d in displays)
                         if (cx >= d.L && cx < d.R && cy >= d.T && cy < d.B) { winHdr = d.Hdr; break; }
                 }
-                Log($"Source = window '{cfg.WindowTitle}' ({cfg.WindowExe}), Target = Display {dstIdx} ({dst.Name}), output_mode={mode}, layout={cfg.LayoutMode}, HDR={winHdr}");
+                Log($"Source = window '{cfg.WindowTitle}' ({cfg.WindowExe}), Target = Display {dstIdx} ({dst.Name}), cursor_block={blockLabel}, layout={cfg.LayoutMode}, HDR={winHdr}");
                 var wc = new WindowCapture(device, hwnd, winHdr, cfg.ShowCursor,
                                            cfg.ResolveCaptureFormat(), cfg.ResolvePresentHz(),
                                            cfg.CaptureLimitTight);
@@ -703,6 +707,7 @@ public sealed class MirrorEngine
                 return (SessionResult.Fatal, 0);
             }
             var src = displays[srcIdx];
+            renderOnTargetGpu = ReferenceEquals(src.Adapter, dst.Adapter);
             // Deliberately NOT created with D3D11_CREATE_DEVICE_SINGLETHREADED, even though a
             // monitor source only ever touches this device from the render thread. The flag
             // saves one uncontended lock per D3D11 call: about 15 calls a frame at 60 fps, so
@@ -714,7 +719,7 @@ public sealed class MirrorEngine
             if (cfg.ResolveRenderGpu() != "auto")
                 Log("  render_gpu is ignored in monitor mode: Desktop Duplication only works on the "
                   + "adapter that drives the source monitor. Use capture_mode=window to choose a GPU.");
-            Log($"Source = Display {srcIdx} ({src.Name}), Target = Display {dstIdx} ({dst.Name}), output_mode={mode}, layout={cfg.LayoutMode}");
+            Log($"Source = Display {srcIdx} ({src.Name}), Target = Display {dstIdx} ({dst.Name}), cursor_block={blockLabel}, layout={cfg.LayoutMode}");
             DuplicationCapture dup;
             try
             {
@@ -774,6 +779,22 @@ public sealed class MirrorEngine
               + "presented frame for an 8-bit desktop, which is dwm.exe work on the GPU driving "
               + "the target, 60 times a second, for no gain - a capture card is 8-bit over USB. "
               + "Set Bit depth to 8 (Source & target page) and restart the render.");
+        {
+            // Direct scan-out ("independent flip") means Windows puts the mirror's frames on the
+            // display as they are, with no compositing pass in dwm.exe. The window side is always
+            // right - borderless, covering the display exactly, nothing above it, flip-model swap
+            // chain - so whether it happens comes down to these three.
+            var why = new List<string>();
+            if (!exactSize) why.Add("the render size differs from the display's mode");
+            if (cfg.OutputBitDepth >= 10 && !dst.Hdr) why.Add("the output is 10-bit on an 8-bit display");
+            if (!renderOnTargetGpu) why.Add("it is rendered on a different GPU from the one driving the display "
+                                          + "(expected when rendering on integrated graphics; plugging the "
+                                          + "capture card into that GPU's own output removes it)");
+            Log(why.Count == 0
+                ? "Direct scan-out: possible. Windows can show the mirror without compositing it."
+                : "Direct scan-out: not possible, because " + string.Join("; and ", why)
+                + ". Windows composites each frame in dwm.exe instead.");
+        }
         if (!exactSize)
             Log($"  Render size {outW}x{outH} differs from the target's mode {winW}x{winH}, so "
               + "every frame is scaled on the way out, which can also keep Windows compositing "
@@ -817,11 +838,12 @@ public sealed class MirrorEngine
           + $"copied whenever {presentHz} fps has already been served, so the frames that "
           + "would not have been shown cost no GPU work at all.");
 
-        // The cursor lock is the whole difference between the two output modes.
-        if (mode == "fullscreen_block")
+        // Keep the mouse off the target display (cursor_block). Followed live in the reload below.
+        bool cursorBlockOn = cfg.ResolveCursorBlock();
+        if (cursorBlockOn)
         {
             window.EnableCursorBlock(dst.L, dst.T, dst.R, dst.B);
-            Log("Cursor lock enabled (fullscreen_block).");
+            Log("Mouse kept off the target display (cursor_block).");
         }
 
         // From here on it really is mirroring -> optionally block display power-off and sleep
@@ -939,6 +961,17 @@ public sealed class MirrorEngine
                         Log("GPU priority → " + renderer.SetGpuPriority(cfg.GpuPriority) + ".");
                     }
                     cfg.CaptureLimitTight = nc.CaptureLimitTight;
+                    cfg.CursorBlock = nc.CursorBlock;
+                    cfg.OutputMode = nc.OutputMode;
+                    bool wantBlock = cfg.ResolveCursorBlock();
+                    if (wantBlock != cursorBlockOn)
+                    {
+                        cursorBlockOn = wantBlock;
+                        if (wantBlock) window.EnableCursorBlock(dst.L, dst.T, dst.R, dst.B);
+                        else window.DisableCursorBlock();
+                        Log(wantBlock ? "Mouse kept off the target display (cursor_block)."
+                                      : "Mouse allowed onto the target display (cursor_block off).");
+                    }
                     // Sleep inhibition on/off live, without a render restart.
                     if (cfg.KeepAwake && !keepAwakeOn) { KeepAwakeBegin(); keepAwakeOn = true; }
                     else if (!cfg.KeepAwake && keepAwakeOn) { KeepAwakeEnd(); keepAwakeOn = false; }

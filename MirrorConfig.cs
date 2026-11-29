@@ -168,12 +168,21 @@ public sealed class MirrorConfig
     [JsonPropertyName("source_label")]     public string SourceLabel { get; set; } = "";
     [JsonPropertyName("target_key")]       public string TargetKey { get; set; } = "";
     [JsonPropertyName("target_label")]     public string TargetLabel { get; set; } = "";
-    // output_mode: "fullscreen_block" (default; borderless on the target display plus a cursor
-    // lock that keeps the mouse off it) or "borderless" (the same window, no cursor lock).
-    // "windowed" and "exclusive" existed up to v1.6.0 and are gone: windowed was a test
-    // harness, and exclusive needed a swap-chain configuration no other mode used while
-    // failing outright on a cross-adapter target. Both now resolve to fullscreen_block.
+    // output_mode: kept for configs shared with older versions, which read it. Since v1.21.0 the
+    // output is always one borderless window covering the target display exactly, and whether
+    // the mouse is kept off it is cursor_block. The settings window writes the two consistently
+    // ("fullscreen_block" when cursor_block is on, "borderless" when off), so an older build
+    // reading the same config still gets the matching behaviour.
     [JsonPropertyName("output_mode")]      public string OutputMode { get; set; } = "fullscreen_block";
+
+    /// <summary>
+    /// Keep the mouse off the target display, so it cannot be lost into a capture card. Live.
+    /// Null in a config written before v1.21.0, which then follows output_mode: the old
+    /// "fullscreen_block" meant on, "borderless" off - so nobody's previous choice changes.
+    /// </summary>
+    [JsonPropertyName("cursor_block")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CursorBlock { get; set; }
     // Resolution the mirror RENDERS at, which need not be the resolution the target display
     // is running: shading a 4K frame to feed a 1080p capture card is work thrown away, since
     // the pixel shader runs once per output pixel of every presented frame. When it differs
@@ -223,6 +232,12 @@ public sealed class MirrorConfig
         "aces"     => 3,
         _          => 0, // bt2390 (default)
     };
+
+    /// <summary>
+    /// Whether the mouse is kept off the target display: cursor_block when set, otherwise what
+    /// output_mode meant before v1.21.0.
+    /// </summary>
+    public bool ResolveCursorBlock() => CursorBlock ?? ResolveOutputMode() == "fullscreen_block";
 
     /// <summary>
     /// Effective output mode: "fullscreen_block" (default) or "borderless". The only difference
@@ -321,12 +336,13 @@ public sealed class MirrorConfig
         "tonemap_mode", "highlight_desat", "dither", "idle_skip", "capture_limit_tight",
         "render_priority", "gpu_priority",
         "layout_mode", "crop_x", "crop_y", "crop_w", "crop_h", "show_cursor", "keep_awake",
+        "cursor_block", "output_mode",
     };
     public static readonly HashSet<string> StructKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "output_bit_depth", "source_display", "target_display",
         "source_key", "source_label", "target_key", "target_label",
-        "output_mode", "output_width", "output_height",
+        "output_width", "output_height",
         "cpu_affinity", "multi_threaded",
         "capture_mode", "window_exe", "window_title",
         "render_gpu", "high_perf_gpu", "capture_format",

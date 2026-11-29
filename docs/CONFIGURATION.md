@@ -50,7 +50,8 @@ the settings window's position.
 
 | Key | Type | Default | Applies | Meaning |
 |---|---|---|---|---|
-| `output_mode` | string | `"fullscreen_block"` | Render restart | `fullscreen_block` (also keeps the mouse off the target) or `borderless`. Older `windowed` / `exclusive` mean `fullscreen_block`. |
+| `cursor_block` | bool | absent (follows output_mode: on) | Live | Keep the mouse off the target display. Absent in configs from before v1.21.0, which then follow `output_mode`. |
+| `output_mode` | string | `"fullscreen_block"` | Live | Legacy, read by older versions: `fullscreen_block` or `borderless`. Since v1.21.0 it only stands in for a missing `cursor_block` (`fullscreen_block` = on); the settings window keeps the two in step. |
 | `layout_mode` | string | `"top_strip"` | Live | `fit`, `stretch`, `top_strip`, `crop_region`. The installer's starting config sets `fit`. |
 | `content_offset_y` | int | `0` | Live | Moves the picture up (negative) or down, in pixels. |
 | `output_width` | int | `1920` | Render restart | Render width. Anything under 640x480 means 1920x1080. |
@@ -109,7 +110,7 @@ settings window writes the exact values your PC uses.
   "window_exe": "MyGame.exe",
   "target_label": "MACROSILICON",
   "layout_mode": "fit",
-  "output_mode": "fullscreen_block",
+  "cursor_block": true,
   "output_bit_depth": 8,
   "output_width": 1920,
   "output_height": 1080,

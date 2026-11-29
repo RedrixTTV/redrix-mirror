@@ -100,6 +100,8 @@ Lines worth knowing:
 | `Output rendered by: ...` | Which GPU is drawing the mirror, and why that one. |
 | `WARNING: that is a SOFTWARE renderer` | The CPU is drawing every pixel. The graphics driver needs installing or repairing. |
 | `This is NOT the adapter driving the target display` | Rendering on one GPU and showing on another. Expected with integrated-graphics rendering; see [step 2](#2-plug-the-capture-card-into-the-motherboard). |
+| `Direct scan-out: possible` | Windows shows the mirror without compositing it - the cheapest way to the card. |
+| `Direct scan-out: not possible, because ...` | Names what makes Windows composite each frame in `dwm.exe`, and so what to change. Rendering on integrated graphics with the card on the main GPU is expected here; see [step 2](#2-plug-the-capture-card-into-the-motherboard). |
 | `Capture throttled: ...` | The capture limit is working. |
 | `Capture throttle unavailable on this Windows build` | Windows is older than 11 24H2; the limit can't be used. |
 | `Tight capture limit: delivery step ... -> limit ...` | What the tight limit measured and chose. |
@@ -191,8 +193,8 @@ Common causes:
 **"It says it's mirroring, but the card shows nothing."** Check **Target monitor** is the
 capture card. The tray icon stays orange until the mirror is actually delivering frames.
 
-**The mouse disappears.** In `fullscreen_block` the mouse is kept off the capture card's
-display. If it seems lost, move it back the way it came; if a game left it there, alt-tab.
+**The mouse disappears.** With **Keep the mouse off the target display** on, the mouse is kept
+off the capture card's display. If it seems lost, move it back the way it came; if a game left it there, alt-tab.
 
 **`dwm.exe` uses a lot of CPU or GPU while mirroring.** `dwm.exe` is the Windows component that
 hands captured frames over and draws the desktop. Steps 2-7 of

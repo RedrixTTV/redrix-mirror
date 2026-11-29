@@ -134,7 +134,7 @@ The bar at the bottom is on every page:
 | Setting | What it does |
 |---|---|
 | Layout mode | How the source's shape is fitted to the card. **`fit`** shows all of it, with black bars if the shapes differ. **`stretch`** fills the frame, ignoring the shape. **`top_strip`** puts the source along the top with black below - useful for ultrawide. **`crop_region`** shows only the rectangle set on the Crop page. If source and card are the same shape, every mode except `crop_region` looks identical. |
-| Output mode | Both cover the card's display exactly, with no border. **`fullscreen_block`** also keeps your mouse from moving onto that display, so the cursor can't get lost in the capture card. **`borderless`** doesn't. |
+| Keep the mouse off the target display | The mirror is a borderless window covering the card's display exactly. With this on (the default), your mouse is pushed back if it strays onto that display, so the cursor can't get lost in the capture card. Applies live. |
 | Bit depth | **Leave this at 8 for a capture card.** The card's display is 8-bit, so 10-bit only makes Windows convert every frame for no benefit. 10 is for a display actually running 10 bits per colour. |
 | Render width / height | The resolution the mirror draws at. 1920 × 1080 by default. Ideally the same as the card's display mode; if it isn't, every frame is scaled on the way out. |
 
@@ -279,9 +279,10 @@ Audio problems are written to the log and never interrupt the picture.
 ## Which settings apply straight away
 
 - **Live** - shown immediately while mirroring: everything on Image and Crop, present mode,
-  skip-unchanged-frames, render thread priority, tight capture limit, GPU priority, and layout.
+  skip-unchanged-frames, render thread priority, tight capture limit, GPU priority, layout, and
+  keeping the mouse off the target display.
 - **Needs a render restart** - press **Restart render**: source mode, monitors and window,
-  output mode, bit depth, render size, capture format, render GPU, threading and CPU affinity.
+  bit depth, render size, capture format, render GPU, threading and CPU affinity.
 - **Audio** - applied by **Apply audio settings**, which never touches the picture.
 
 ---
